@@ -78,6 +78,36 @@ export class WrongApplianceError extends Error {
   }
 }
 
+const ITEM_ID = 'x.com.samsung.da.id';
+
+function itemList(value: unknown): Record<string, unknown>[] | undefined {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const list = value as Record<string, unknown>[];
+  return list.every((item) => item && typeof item === 'object' && typeof item[ITEM_ID] === 'string') ? list : undefined;
+}
+
+/**
+ * `base` with the properties of `change` laid over it. A list of items with
+ * ids, such as the compartments in `/temperatures/vs/0`, is merged item by
+ * item: a write or a push names only the item it changes, and only the
+ * properties it changes.
+ */
+export function mergeRep(base: Record<string, unknown>, change: Record<string, unknown>): Record<string, unknown> {
+  const merged = { ...base, ...change };
+  for (const [key, value] of Object.entries(change)) {
+    const before = itemList(base[key]);
+    const after = itemList(value);
+    if (!before || !after) continue;
+    const list = before.map((item) => {
+      const update = after.find((other) => other[ITEM_ID] === item[ITEM_ID]);
+      return update ? { ...item, ...update } : item;
+    });
+    list.push(...after.filter((item) => !before.some((other) => other[ITEM_ID] === item[ITEM_ID])));
+    merged[key] = list;
+  }
+  return merged;
+}
+
 export class ApplianceConnection extends EventEmitter {
   private link: Link | undefined;
   private resources: Resources = {};
@@ -140,8 +170,9 @@ export class ApplianceConnection extends EventEmitter {
   private async tick(): Promise<void> {
     if (this.stopped) return;
     try {
-      if (!this.link) await this.serial(() => this.open());
-      else await this.serial(() => this.poll());
+      // Decided when its turn comes: an attempt that was waiting behind
+      // another must not open a second session, nor poll one that is gone.
+      await this.serial(() => (this.link ? this.poll() : this.open()));
       this.failures = 0;
       this.attempt = 0;
       this.setAvailable();
@@ -232,7 +263,7 @@ export class ApplianceConnection extends EventEmitter {
 
   private async poll(): Promise<void> {
     const link = this.link;
-    if (!link) return;
+    if (!link) throw new Error('The appliance is not connected');
     if (link.closed) throw new Error('the session closed');
     const batch = await link.readAll();
     // A short answer never removes a resource: one read cannot tell a lost
@@ -287,7 +318,7 @@ export class ApplianceConnection extends EventEmitter {
   private merge(href: string, rep: Record<string, unknown>): void {
     const previous = this.resources[href];
     const base = previous && typeof previous === 'object' ? (previous as Record<string, unknown>) : {};
-    this.resources = { ...this.resources, [href]: { ...base, ...rep } };
+    this.resources = { ...this.resources, [href]: mergeRep(base, rep) };
   }
 
   private setAvailable(): void {

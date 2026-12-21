@@ -38,6 +38,7 @@
     "remote_control_off": "Remote control is off at the appliance. Switch on Smart Control and try again.",
     "refused": "The appliance refused the command (__code__).",
     "unsupported": "This appliance does not support that.",
+    "out_of_range": "The appliance takes __min__ to __max__ °C here.",
     "invalid_psk": "Enter the identity as a UUID and the key as 32 or 64 hexadecimal characters.",
     "psk_refused": "The appliance did not accept this pre-shared key. Check the identity and the key.",
     "control_refused": "The device refused the command.",

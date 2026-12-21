@@ -53,8 +53,16 @@ export class DtlsChannel extends EventEmitter implements DatagramChannel {
     try {
       await channel.handshake(options);
     } catch (error) {
-      channel.closed = true;
-      await new Promise<void>((resolve) => socket.close(() => resolve()));
+      if (!channel.closed) {
+        // A handshake we give up ends with an alert, so the appliance does
+        // not hold on to its half of it.
+        if (error instanceof HandshakeTimeoutError) {
+          client.abort(error.message);
+          await channel.flushAndWait();
+        }
+        channel.closed = true;
+        await new Promise<void>((resolve) => socket.close(() => resolve()));
+      }
       throw error;
     }
     return channel;
@@ -105,6 +113,7 @@ export class DtlsChannel extends EventEmitter implements DatagramChannel {
         clearTimeout(retransmitTimer);
         socket.removeListener('message', onMessage);
         socket.removeListener('error', onError);
+        this.removeListener('close', onClose);
         if (error) reject(error);
         else resolve();
       };
@@ -113,13 +122,17 @@ export class DtlsChannel extends EventEmitter implements DatagramChannel {
         const delay = client.retransmitDelayMs;
         if (delay === undefined) return;
         retransmitTimer = setTimeout(() => {
+          if (this.closed) return;
           client.retransmit();
           this.flush();
           armRetransmit();
         }, delay);
       };
       const onError = (error: Error) => settle(error);
+      // A send that fails closes the socket: the handshake ends with it.
+      const onClose = (error?: Error) => settle(error ?? new SessionClosedError());
       const onMessage = (datagram: Buffer) => {
+        if (this.closed) return;
         client.receive(datagram);
         // Flush before reporting a failure: the alert that ends an
         // abandoned handshake is in the outbox.
@@ -130,6 +143,7 @@ export class DtlsChannel extends EventEmitter implements DatagramChannel {
       };
       socket.on('message', onMessage);
       socket.on('error', onError);
+      this.once('close', onClose);
       client.start();
       this.flush();
       armRetransmit();
@@ -149,6 +163,7 @@ export class DtlsChannel extends EventEmitter implements DatagramChannel {
   }
 
   private flush(): void {
+    if (this.closed) return;
     for (const record of this.client.takeOutbound()) {
       this.socket.send(record, (error) => {
         if (error && !this.closed) void this.terminate(error);
@@ -157,6 +172,7 @@ export class DtlsChannel extends EventEmitter implements DatagramChannel {
   }
 
   private flushAndWait(): Promise<void> {
+    if (this.closed) return Promise.resolve();
     const records = this.client.takeOutbound();
     return Promise.all(
       records.map((record) => new Promise<void>((resolve) => this.socket.send(record, () => resolve()))),
