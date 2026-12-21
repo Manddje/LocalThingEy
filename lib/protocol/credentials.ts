@@ -127,6 +127,55 @@ export function loadCredential(credential: ClientCredential): {
   };
 }
 
+/** An imported pre-shared key, as stored: both fields normalized text. */
+export interface PskSecret {
+  /** The identity, a UUID: the owner UUID for an OwnerPSK. */
+  pskIdentity: string;
+  /** 32 or 64 lowercase hex characters. */
+  pskKey: string;
+}
+
+/** What an appliance authenticates us by: the shared certificate or its own PSK. */
+export type ApplianceCredential = ClientCredential | PskSecret;
+
+export function isPsk(credential: ApplianceCredential): credential is PskSecret {
+  return 'pskKey' in credential;
+}
+
+/** The DTLS options for a stored credential of either kind. */
+export function dtlsCredential(
+  credential: ApplianceCredential,
+): { chainDer: Buffer[]; privateKey: KeyObject } | { psk: { identity: Buffer; key: Buffer } } {
+  if (!isPsk(credential)) return loadCredential(credential);
+  const identity = normalizePskIdentity(credential.pskIdentity);
+  // The appliance takes the identity as the UUID's 16 raw bytes.
+  return {
+    psk: {
+      identity: Buffer.from(identity.replace(/-/g, ''), 'hex'),
+      key: Buffer.from(normalizePskKey(credential.pskKey), 'hex'),
+    },
+  };
+}
+
+const PSK_IDENTITY_RE = /^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i;
+const KEY_RE = /^(?:[0-9a-f]{32}|[0-9a-f]{64})$/i;
+
+/** A PSK identity as a canonical lowercase UUID. Throws on anything else. */
+export function normalizePskIdentity(value: unknown): string {
+  const text = typeof value === 'string' ? value.trim().replace(/^\{|\}$/g, '') : '';
+  if (!PSK_IDENTITY_RE.test(text)) throw new RangeError('The PSK identity is not a UUID');
+  const hex = text.replace(/-/g, '').toLowerCase();
+  if (/^0+$/.test(hex)) throw new RangeError('The PSK identity is not a UUID');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** A 128- or 256-bit key as lowercase hex. Throws on anything else. */
+export function normalizePskKey(value: unknown): string {
+  const text = typeof value === 'string' ? value.trim().replace(/\s+/g, '') : '';
+  if (!KEY_RE.test(text)) throw new RangeError('The PSK key is not 32 or 64 hexadecimal characters');
+  return text.toLowerCase();
+}
+
 // -- minimal DER ----------------------------------------------------------
 
 const OID_SHA256_WITH_RSA = [1, 2, 840, 113549, 1, 1, 11];

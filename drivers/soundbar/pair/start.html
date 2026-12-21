@@ -1,0 +1,89 @@
+<style>
+  .lt-field { margin: 1em 0; }
+  .lt-field input { width: 100%; box-sizing: border-box; }
+  .lt-note { opacity: 0.7; font-size: 0.9em; }
+  .lt-error { color: var(--homey-color-danger, #d00); margin-top: 1em; }
+  .lt-psk summary { cursor: pointer; margin: 1em 0 0.5em; }
+</style>
+
+<header class="homey-header">
+  <h1 class="homey-title" data-i18n="pair.title"></h1>
+  <p class="homey-subtitle" data-i18n="pair.intro"></p>
+</header>
+
+<form class="homey-form" id="lt-form">
+  <div class="homey-form-group lt-field">
+    <label class="homey-form-label" for="lt-host" data-i18n="pair.host"></label>
+    <input class="homey-form-input" id="lt-host" type="text" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off" />
+  </div>
+  <p class="lt-note" data-i18n="pair.first_time"></p>
+
+  <details class="lt-psk" id="lt-psk">
+    <summary data-i18n="pair.psk_title"></summary>
+    <p class="lt-note" id="lt-psk-reason" hidden></p>
+    <p class="lt-note" data-i18n="pair.psk_intro"></p>
+    <div class="homey-form-group lt-field">
+      <label class="homey-form-label" for="lt-psk-identity" data-i18n="pair.psk_identity"></label>
+      <input class="homey-form-input" id="lt-psk-identity" type="text" autocomplete="off" spellcheck="false"
+        placeholder="01234567-89ab-cdef-0123-456789abcdef" />
+    </div>
+    <div class="homey-form-group lt-field">
+      <label class="homey-form-label" for="lt-psk-key" data-i18n="pair.psk_key"></label>
+      <input class="homey-form-input" id="lt-psk-key" type="password" autocomplete="off" spellcheck="false" />
+    </div>
+  </details>
+
+  <button class="homey-button-primary-full" id="lt-connect" type="submit" data-i18n="pair.connect"></button>
+  <p class="lt-note" id="lt-status" hidden data-i18n="pair.connecting"></p>
+  <p class="lt-error" id="lt-error" hidden></p>
+</form>
+
+<script type="application/javascript">
+  (function () {
+    var form = document.getElementById('lt-form');
+    var button = document.getElementById('lt-connect');
+    var status = document.getElementById('lt-status');
+    var error = document.getElementById('lt-error');
+    var psk = document.getElementById('lt-psk');
+    var pskReason = document.getElementById('lt-psk-reason');
+    var pskIdentity = document.getElementById('lt-psk-identity');
+    var pskKey = document.getElementById('lt-psk-key');
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var request = { host: document.getElementById('lt-host').value.trim() };
+      if (psk.open && (pskIdentity.value.trim() || pskKey.value.trim())) {
+        request.pskIdentity = pskIdentity.value.trim();
+        request.pskKey = pskKey.value.trim();
+      }
+      error.hidden = true;
+      status.hidden = false;
+      button.classList.add('is-loading');
+      button.disabled = true;
+
+      Homey.emit('probe', request)
+        .then(function (result) {
+          if (result && result.needsPsk) {
+            psk.open = true;
+            if (result.ownerUuid && !pskIdentity.value.trim()) pskIdentity.value = result.ownerUuid;
+            pskReason.textContent = Homey.__(result.pskOnly ? 'pair.psk_only' : 'pair.psk_maybe');
+            pskReason.hidden = false;
+            pskKey.focus();
+            return;
+          }
+          return Homey.createDevice(result).then(function () {
+            Homey.done();
+          });
+        })
+        .catch(function (err) {
+          error.textContent = (err && err.message) || String(err);
+          error.hidden = false;
+        })
+        .then(function () {
+          status.hidden = true;
+          button.classList.remove('is-loading');
+          button.disabled = false;
+        });
+    });
+  })();
+</script>

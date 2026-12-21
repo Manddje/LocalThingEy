@@ -1,6 +1,7 @@
 import Homey from 'homey';
 
 import { cycleActive } from './lib/devices/cycle';
+import type { ChoiceCapability, TvDevice } from './lib/homey/av-device';
 import type { CycleDevice } from './lib/homey/cycle-device';
 import { ClientCredential, fetchSamsungUuid, mintSelfSignedCredential } from './lib/protocol';
 
@@ -11,6 +12,7 @@ class LocalThingsApp extends Homey.App {
 
   override async onInit(): Promise<void> {
     this.registerCycleCards();
+    this.registerAvCards();
     this.log('LocalThings started');
   }
 
@@ -29,6 +31,36 @@ class LocalThingsApp extends Homey.App {
         operational_state: device.getCapabilityValue('operational_state'),
         job_state: device.getCapabilityValue('job_state'),
       }),
+    );
+  }
+
+  /** Flow cards shared by TVs and soundbars; their choices come from the device. */
+  private registerAvCards(): void {
+    const { flow } = this.homey;
+    type Choice = { id: string; name: string };
+    type Args = { device: TvDevice };
+    const choices = (capability: ChoiceCapability) => async (query: string, { device }: Args) =>
+      device
+        .choices(capability)
+        .filter(({ title }) => title.toLowerCase().includes(query.toLowerCase()))
+        .map(({ id, title }) => ({ id, name: title }));
+
+    const input = flow.getActionCard('av_set_input');
+    input.registerArgumentAutocompleteListener('input', choices('media_input'));
+    input.registerRunListener(({ device, input }: Args & { input: Choice }) => device.choose('media_input', input.id));
+
+    const sound = flow.getActionCard('av_set_sound_mode');
+    sound.registerArgumentAutocompleteListener('mode', choices('sound_mode'));
+    sound.registerRunListener(({ device, mode }: Args & { mode: Choice }) => device.choose('sound_mode', mode.id));
+
+    const picture = flow.getActionCard('tv_set_picture_mode');
+    picture.registerArgumentAutocompleteListener('mode', choices('picture_mode'));
+    picture.registerRunListener(({ device, mode }: Args & { mode: Choice }) => device.choose('picture_mode', mode.id));
+
+    const inputIs = flow.getConditionCard('av_input_is');
+    inputIs.registerArgumentAutocompleteListener('input', choices('media_input'));
+    inputIs.registerRunListener(
+      ({ device, input }: Args & { input: Choice }) => device.getCapabilityValue('media_input') === input.id,
     );
   }
 

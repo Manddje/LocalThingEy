@@ -168,6 +168,32 @@
       },
       {
         "title": {
+          "en": "Input is !{{|not}}",
+          "nl": "Ingang is !{{|niet}}"
+        },
+        "titleFormatted": {
+          "en": "Input is !{{|not}} [[input]]",
+          "nl": "Ingang is !{{|niet}} [[input]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=tv|soundbar"
+          },
+          {
+            "type": "autocomplete",
+            "name": "input",
+            "title": {
+              "en": "Input",
+              "nl": "Ingang"
+            }
+          }
+        ],
+        "id": "av_input_is"
+      },
+      {
+        "title": {
           "en": "Child lock !{{is|is not}} on",
           "nl": "Kinderslot !{{staat|staat niet}} aan"
         },
@@ -411,6 +437,58 @@
           }
         ],
         "id": "ac_set_mode"
+      },
+      {
+        "title": {
+          "en": "Switch input",
+          "nl": "Wissel van ingang"
+        },
+        "titleFormatted": {
+          "en": "Switch to input [[input]]",
+          "nl": "Wissel naar ingang [[input]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=tv|soundbar"
+          },
+          {
+            "type": "autocomplete",
+            "name": "input",
+            "title": {
+              "en": "Input",
+              "nl": "Ingang"
+            }
+          }
+        ],
+        "id": "av_set_input"
+      },
+      {
+        "title": {
+          "en": "Set the sound mode",
+          "nl": "Stel de geluidsmodus in"
+        },
+        "titleFormatted": {
+          "en": "Set the sound mode to [[mode]]",
+          "nl": "Stel de geluidsmodus in op [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=tv|soundbar"
+          },
+          {
+            "type": "autocomplete",
+            "name": "mode",
+            "title": {
+              "en": "Sound mode",
+              "nl": "Geluidsmodus"
+            }
+          }
+        ],
+        "id": "av_set_sound_mode"
       },
       {
         "title": {
@@ -661,6 +739,32 @@
           }
         ],
         "id": "purifier_set_mode"
+      },
+      {
+        "title": {
+          "en": "Set the picture mode",
+          "nl": "Stel de beeldmodus in"
+        },
+        "titleFormatted": {
+          "en": "Set the picture mode to [[mode]]",
+          "nl": "Stel de beeldmodus in op [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=tv"
+          },
+          {
+            "type": "autocomplete",
+            "name": "mode",
+            "title": {
+              "en": "Picture mode",
+              "nl": "Beeldmodus"
+            }
+          }
+        ],
+        "id": "tv_set_picture_mode"
       }
     ]
   },
@@ -1195,6 +1299,179 @@
         "lan"
       ],
       "images": {
+        "small": "/drivers/soundbar/assets/images/small.png",
+        "large": "/drivers/soundbar/assets/images/large.png",
+        "xlarge": "/drivers/soundbar/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start"
+        }
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "setable": true,
+          "uiQuickAction": true,
+          "title": {
+            "en": "Turned on",
+            "nl": "Aan"
+          }
+        }
+      },
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "host",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
+                "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+              }
+            },
+            {
+              "id": "mfl",
+              "type": "checkbox",
+              "label": {
+                "en": "Use max_fragment_length",
+                "nl": "max_fragment_length gebruiken"
+              },
+              "value": false,
+              "hint": {
+                "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+                "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+              }
+            }
+          ]
+        }
+      ],
+      "name": {
+        "en": "Soundbar",
+        "nl": "Soundbar"
+      },
+      "class": "speaker",
+      "capabilities": [
+        "onoff",
+        "volume_set",
+        "volume_mute",
+        "speaker_playing",
+        "speaker_next",
+        "speaker_prev",
+        "media_input",
+        "sound_mode"
+      ],
+      "id": "soundbar"
+    },
+    {
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/tv/assets/images/small.png",
+        "large": "/drivers/tv/assets/images/large.png",
+        "xlarge": "/drivers/tv/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start"
+        }
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "setable": true,
+          "uiQuickAction": true,
+          "title": {
+            "en": "Turned on",
+            "nl": "Aan"
+          }
+        }
+      },
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "host",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Change this when the TV got a new address. The app checks that the same TV answers there.",
+                "nl": "Pas dit aan als de tv een nieuw adres heeft gekregen. De app controleert of dezelfde tv daar antwoordt."
+              }
+            },
+            {
+              "id": "mac",
+              "type": "text",
+              "label": {
+                "en": "MAC address for turning on",
+                "nl": "MAC-adres voor aanzetten"
+              },
+              "value": "",
+              "hint": {
+                "en": "Optional. The app learns the TV's MAC addresses while it is on; fill this in only if turning on does not work. Turning on over Wi-Fi needs the TV setting Power On with Mobile.",
+                "nl": "Optioneel. De app leert de MAC-adressen van de tv terwijl hij aan staat; vul dit alleen in als aanzetten niet werkt. Aanzetten via wifi vraagt de tv-instelling Inschakelen met mobiel."
+              }
+            },
+            {
+              "id": "mfl",
+              "type": "checkbox",
+              "label": {
+                "en": "Use max_fragment_length",
+                "nl": "max_fragment_length gebruiken"
+              },
+              "value": false,
+              "hint": {
+                "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+                "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+              }
+            }
+          ]
+        }
+      ],
+      "name": {
+        "en": "TV",
+        "nl": "Tv"
+      },
+      "class": "tv",
+      "capabilities": [
+        "onoff",
+        "volume_set",
+        "volume_mute",
+        "media_input",
+        "sound_mode",
+        "picture_mode"
+      ],
+      "id": "tv"
+    },
+    {
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
         "small": "/drivers/washer/assets/images/small.png",
         "large": "/drivers/washer/assets/images/large.png",
         "xlarge": "/drivers/washer/assets/images/xlarge.png"
@@ -1558,6 +1835,44 @@
       "icon": "/assets/capabilities/step.svg",
       "insights": false
     },
+    "media_input": {
+      "type": "enum",
+      "title": {
+        "en": "Input",
+        "nl": "Ingang"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "hdmi1",
+          "title": {
+            "en": "HDMI 1",
+            "nl": "HDMI 1"
+          }
+        }
+      ]
+    },
+    "picture_mode": {
+      "type": "enum",
+      "title": {
+        "en": "Picture mode",
+        "nl": "Beeldmodus"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "standard",
+          "title": {
+            "en": "Standard",
+            "nl": "Standaard"
+          }
+        }
+      ]
+    },
     "power_cool": {
       "type": "boolean",
       "title": {
@@ -1724,6 +2039,25 @@
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/rinse.svg",
       "insights": false
+    },
+    "sound_mode": {
+      "type": "enum",
+      "title": {
+        "en": "Sound mode",
+        "nl": "Geluidsmodus"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "standard",
+          "title": {
+            "en": "Standard",
+            "nl": "Standaard"
+          }
+        }
+      ]
     },
     "spin_level": {
       "type": "string",

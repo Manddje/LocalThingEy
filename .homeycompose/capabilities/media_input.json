@@ -1,0 +1,19 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Input",
+    "nl": "Ingang"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    {
+      "id": "hdmi1",
+      "title": {
+        "en": "HDMI 1",
+        "nl": "HDMI 1"
+      }
+    }
+  ]
+}

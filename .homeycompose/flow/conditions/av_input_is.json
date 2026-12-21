@@ -1,0 +1,25 @@
+{
+  "title": {
+    "en": "Input is !{{|not}}",
+    "nl": "Ingang is !{{|niet}}"
+  },
+  "titleFormatted": {
+    "en": "Input is !{{|not}} [[input]]",
+    "nl": "Ingang is !{{|niet}} [[input]]"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=tv|soundbar"
+    },
+    {
+      "type": "autocomplete",
+      "name": "input",
+      "title": {
+        "en": "Input",
+        "nl": "Ingang"
+      }
+    }
+  ]
+}

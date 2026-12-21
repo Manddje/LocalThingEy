@@ -2,6 +2,7 @@
  * Connect to one appliance from your own computer and print what it reports.
  *
  *   npm run probe -- <ip> [--port 49154] [--mfl] [--dump] [--observe <href>] [--read <href>]
+ *                         [--psk-identity <uuid>]   (key in the LT_PSK_KEY environment variable)
  *
  * The first run reads a public identifier from Samsung's cloud (no account)
  * and stores a client certificate in `.probe/`, which later runs reuse.
@@ -13,8 +14,10 @@ import { inspect } from 'node:util';
 import {
   ClientCredential,
   OcfClient,
+  advertisedPorts,
+  dtlsCredential,
   fetchSamsungUuid,
-  loadCredential,
+  readCredentialHint,
   localSourcePort,
   mintSelfSignedCredential,
   redact,
@@ -45,11 +48,26 @@ function flag(name: string): string | undefined {
 async function main(): Promise<void> {
   const host = process.argv[2];
   if (!host || host.startsWith('--')) {
-    console.error('Usage: npm run probe -- <ip> [--port N] [--mfl] [--dump] [--observe <href>] [--read <href>]');
+    console.error(
+      'Usage: npm run probe -- <ip> [--port N] [--mfl] [--dump] [--observe <href>] [--read <href>] [--psk-identity <uuid>]',
+    );
     process.exit(2);
   }
-  const keys = loadCredential(await credential());
-  const ports = flag('--port') ? [Number(flag('--port'))] : PREFERRED_PORTS;
+  const [hint, advertised] = await Promise.all([readCredentialHint(host), advertisedPorts(host)]);
+  console.log(
+    `Plaintext doxm: sct=${hint.sct ?? '?'}${hint.ownerUuid ? `, owner ${hint.ownerUuid}` : ''}; ` +
+      `advertised ports: ${advertised.join(', ') || 'none'}`,
+  );
+  const pskIdentity = flag('--psk-identity');
+  const pskKey = process.env.LT_PSK_KEY;
+  if (pskIdentity && !pskKey) {
+    console.error('Put the PSK key in the LT_PSK_KEY environment variable, not on the command line.');
+    process.exit(2);
+  }
+  const keys = dtlsCredential(pskIdentity ? { pskIdentity, pskKey: pskKey as string } : await credential());
+  const ports = flag('--port')
+    ? [Number(flag('--port'))]
+    : [...advertised, ...PREFERRED_PORTS.filter((port) => !advertised.includes(port))];
   const maxFragmentLength = process.argv.includes('--mfl') ? 1024 : undefined;
 
   let client: OcfClient | undefined;

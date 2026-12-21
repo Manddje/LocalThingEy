@@ -1,0 +1,25 @@
+{
+  "title": {
+    "en": "Switch input",
+    "nl": "Wissel van ingang"
+  },
+  "titleFormatted": {
+    "en": "Switch to input [[input]]",
+    "nl": "Wissel naar ingang [[input]]"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=tv|soundbar"
+    },
+    {
+      "type": "autocomplete",
+      "name": "input",
+      "title": {
+        "en": "Input",
+        "nl": "Ingang"
+      }
+    }
+  ]
+}

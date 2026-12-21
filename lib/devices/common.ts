@@ -15,6 +15,11 @@ export interface ApplianceType {
   /** Resources worth a push subscription: the ones that change on their own. */
   readonly observeHrefs: readonly string[];
   /**
+   * Boards without a `/device/0` collection (TVs, soundbars) are read one
+   * resource at a time: these. Absent means the collection.
+   */
+  readonly readHrefs?: readonly string[];
+  /**
    * Capability values for what the resources report. A capability is left
    * out when its resource is absent, so a partial read never blanks a value,
    * and a capability the appliance never reports can be removed.

@@ -1,0 +1,25 @@
+{
+  "title": {
+    "en": "Set the picture mode",
+    "nl": "Stel de beeldmodus in"
+  },
+  "titleFormatted": {
+    "en": "Set the picture mode to [[mode]]",
+    "nl": "Stel de beeldmodus in op [[mode]]"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=tv"
+    },
+    {
+      "type": "autocomplete",
+      "name": "mode",
+      "title": {
+        "en": "Picture mode",
+        "nl": "Beeldmodus"
+      }
+    }
+  ]
+}

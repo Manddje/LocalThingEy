@@ -3,9 +3,9 @@ import { isIP } from 'node:net';
 import Homey from 'homey';
 
 import type { LocalThingsApp } from '../../app';
-import { ApplianceConnection, Resources } from '../appliance/connection';
+import { ApplianceConnection, ControlRefusedError, Resources } from '../appliance/connection';
 import { ApplianceType, Values, remoteControlEnabled } from '../devices/common';
-import { OcfResponseError, formatCode } from '../protocol';
+import { OcfResponseError, PskSecret, formatCode } from '../protocol';
 
 export type { Values };
 
@@ -77,6 +77,24 @@ export abstract class ApplianceDevice extends Homey.Device {
   /** Called with the new and the previous values after each update. */
   protected onValues(_values: Values, _previous: Values): void {}
 
+  /**
+   * The appliance stopped answering. Return true to stay available, as a TV
+   * that is switched off does; otherwise it is marked unavailable.
+   */
+  protected onUnreachable(_reason: string): boolean {
+    return false;
+  }
+
+  /** Whether a session with the appliance is open now. */
+  protected get connected(): boolean {
+    return this.connection?.connected ?? false;
+  }
+
+  /** Try to connect now rather than at the next scheduled attempt. */
+  protected retryConnection(): void {
+    this.connection?.retryNow();
+  }
+
   /** Called after each read of every resource, before the values are set. */
   protected async onFullRead(_resources: Resources): Promise<void> {}
 
@@ -91,7 +109,7 @@ export abstract class ApplianceDevice extends Homey.Device {
     options: { needsRemoteControl: boolean },
   ): Promise<void> {
     const connection = this.connection;
-    if (!connection || !this.getAvailable()) throw new Error(this.homey.__('errors.not_connected'));
+    if (!connection?.connected) throw new Error(this.homey.__('errors.not_connected'));
     if (
       options.needsRemoteControl &&
       !this.getSetting('ignore_remote_control') &&
@@ -105,6 +123,7 @@ export abstract class ApplianceDevice extends Homey.Device {
       if (error instanceof OcfResponseError) {
         throw new Error(this.homey.__('errors.refused', { code: formatCode(error.code) }));
       }
+      if (error instanceof ControlRefusedError) throw new Error(this.homey.__('errors.control_refused'));
       throw error;
     }
   }
@@ -166,6 +185,12 @@ export abstract class ApplianceDevice extends Homey.Device {
     this.listen();
   }
 
+  /** This appliance's own pre-shared key, when it was added with one. */
+  private credential(): PskSecret | undefined {
+    const psk = this.getStoreValue('psk') as PskSecret | null | undefined;
+    return psk && typeof psk.pskKey === 'string' ? psk : undefined;
+  }
+
   private async connect(): Promise<void> {
     const app = this.homey.app as unknown as LocalThingsApp;
     const host = String(this.getSetting('host') ?? '');
@@ -174,15 +199,17 @@ export abstract class ApplianceDevice extends Homey.Device {
       host,
       port: Number(this.getStoreValue('port')),
       mfl: Boolean(this.getSetting('mfl')),
-      credential: await app.getCredential(),
+      credential: this.credential() ?? (await app.getCredential()),
       deviceId: this.getData().id,
       earlierHosts: app.hostsAddedBefore(addedAt),
       observeHrefs: this.type.observeHrefs,
+      readHrefs: this.type.readHrefs,
       log: (message) => this.log(message),
     });
     connection.on('update', (resources, full) => this.apply(resources, full));
     connection.on('available', () => void this.setAvailable().catch(this.error));
     connection.on('unavailable', (reason) => {
+      if (this.onUnreachable(reason)) return;
       const wrong = reason === 'Another appliance answered at this address';
       void this.setUnavailable(wrong ? this.homey.__('errors.wrong_appliance') : reason).catch(this.error);
     });

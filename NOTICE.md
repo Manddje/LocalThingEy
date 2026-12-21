@@ -14,14 +14,16 @@ come from LocalThings.
 ## SmartThings-Local
 
 <https://github.com/QuiteYellow/SmartThings-Local>, the source of the DTLS
-engine, the CoAP codec and the session rules.
+engine (certificate and pre-shared-key suites), the CoAP codec, the session
+rules and the plaintext discovery reads.
 
 Copyright (c) 2026 Jack Nagy
 
 ## LocalThings
 
 <https://github.com/mbillow/localthings>, the source of the credential
-minting, the source-port scheme, the field meanings and write channels per
+minting, the source-port scheme, the credential hint from doxm, Wake-on-LAN
+for TVs, the field meanings and write channels per
 appliance type, the course names and the test dumps.
 
 Copyright (c) 2026 Marc Billow
