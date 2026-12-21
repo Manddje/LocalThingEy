@@ -17,7 +17,15 @@
     "psk_identity": "PSK-identiteit (UUID)",
     "psk_key": "PSK-sleutel (32 of 64 hexadecimale tekens)",
     "psk_only": "Dit apparaat accepteert alleen een pre-shared key. Vul die hieronder in en maak opnieuw verbinding.",
-    "psk_maybe": "Het apparaat accepteerde het certificaat van de app op geen enkele poort. Controleer het adres en of er lokaal niets anders mee verbonden is. Heeft het apparaat een pre-shared key nodig, vul die dan hieronder in."
+    "psk_maybe": "Het apparaat accepteerde het certificaat van de app op geen enkele poort. Controleer het adres en of er lokaal niets anders mee verbonden is. Heeft het apparaat een pre-shared key nodig, vul die dan hieronder in.",
+    "token_intro": "Dit is een ouder apparaat dat via zijn HTTPS-interface (poort 8888) wordt bediend. Daarvoor is een apparaattoken nodig, dat het apparaat één keer uitgeeft.",
+    "token_step_request": "Druk op \"Token aanvragen\". Homey vraagt het apparaat dan 90 seconden lang om een token.",
+    "token_step_appliance": "Zet in die tijd Remote Control (of Smart Control) aan op het apparaat. Staat het al aan, zet het dan uit en weer aan.",
+    "token_request": "Token aanvragen",
+    "token_waiting": "Wachten op het apparaat. Zet nu Remote Control aan op het apparaat.",
+    "token_received": "Token ontvangen. Verbinden…",
+    "token": "Apparaattoken",
+    "token_manual": "Heb je al een token, bijvoorbeeld van het tokenscript uit de README? Plak het hier en druk op Verbinden."
   },
   "errors": {
     "invalid_host": "Vul een geldig IP-adres in.",
@@ -34,7 +42,11 @@
     "psk_refused": "Het apparaat accepteerde deze pre-shared key niet. Controleer de identiteit en de sleutel.",
     "control_refused": "Het apparaat weigerde de opdracht.",
     "no_mac": "De tv staat uit en zijn MAC-adres is nog niet bekend. Zet hem een keer aan met de afstandsbediening terwijl de app verbonden is, of vul het MAC-adres in bij de apparaatinstellingen.",
-    "wake_failed": "Het Wake-on-LAN-pakket kon niet worden verstuurd."
+    "wake_failed": "Het Wake-on-LAN-pakket kon niet worden verstuurd.",
+    "token_timeout": "Er kwam geen token binnen. Zet Remote Control op het apparaat uit en weer aan terwijl Homey wacht, en probeer het opnieuw. Lukt het niet, haal het token dan op met het script uit de README.",
+    "token_port": "Homey kon poort 8889 niet openen om het token te ontvangen. Haal het token op met het script uit de README en plak het hier.",
+    "token_certificate": "Het apparaat accepteerde het certificaat van de app niet bij het versturen van het token.",
+    "token_rejected": "Het apparaat accepteert zijn apparaattoken niet meer. Verwijder het apparaat en voeg het opnieuw toe voor een nieuw token."
   },
   "zones": {
     "fridge": "Koelkast",

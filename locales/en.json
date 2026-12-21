@@ -17,7 +17,15 @@
     "psk_identity": "PSK identity (UUID)",
     "psk_key": "PSK key (32 or 64 hexadecimal characters)",
     "psk_only": "This appliance only accepts a pre-shared key. Enter it below and connect again.",
-    "psk_maybe": "The appliance did not accept the app's certificate on any port. Check the address and that nothing else is connected to it locally. If the appliance needs a pre-shared key, enter it below."
+    "psk_maybe": "The appliance did not accept the app's certificate on any port. Check the address and that nothing else is connected to it locally. If the appliance needs a pre-shared key, enter it below.",
+    "token_intro": "This is an older appliance that is controlled over its HTTPS interface (port 8888). It needs a device token, which it hands out once.",
+    "token_step_request": "Press \"Request token\". Homey then asks the appliance for a token for 90 seconds.",
+    "token_step_appliance": "During that time, switch on Remote Control (or Smart Control) at the appliance. If it is already on, switch it off and on again.",
+    "token_request": "Request token",
+    "token_waiting": "Waiting for the appliance. Switch on Remote Control at the appliance now.",
+    "token_received": "Token received. Connecting…",
+    "token": "Device token",
+    "token_manual": "Already have a token, for example from the token script in the README? Paste it here and press Connect."
   },
   "errors": {
     "invalid_host": "Enter a valid IP address.",
@@ -34,7 +42,11 @@
     "psk_refused": "The appliance did not accept this pre-shared key. Check the identity and the key.",
     "control_refused": "The device refused the command.",
     "no_mac": "The TV is off and its MAC address is not known yet. Turn it on once with its remote while the app is connected, or fill in the MAC address in the device settings.",
-    "wake_failed": "Could not send the Wake-on-LAN packet."
+    "wake_failed": "Could not send the Wake-on-LAN packet.",
+    "token_timeout": "No token arrived. Switch Remote Control at the appliance off and on while Homey waits, and try again. If it keeps failing, get the token with the script in the README.",
+    "token_port": "Homey could not open port 8889 to receive the token. Get the token with the script in the README and paste it.",
+    "token_certificate": "The appliance did not accept the app's certificate when sending the token.",
+    "token_rejected": "The appliance no longer accepts its device token. Remove the device and add it again to get a new token."
   },
   "zones": {
     "fridge": "Fridge",

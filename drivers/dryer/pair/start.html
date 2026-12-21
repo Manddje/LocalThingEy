@@ -4,6 +4,7 @@
   .lt-note { opacity: 0.7; font-size: 0.9em; }
   .lt-error { color: var(--homey-color-danger, #d00); margin-top: 1em; }
   .lt-psk summary { cursor: pointer; margin: 1em 0 0.5em; }
+  .lt-token { margin-top: 1em; }
   .lt-found { margin: 1em 0; }
   .lt-found button { margin-bottom: 0.5em; }
   .lt-item { display: block; width: 100%; height: auto; padding-top: 0.6em; padding-bottom: 0.6em; line-height: 1.3; text-align: left; }
@@ -45,6 +46,21 @@
     </div>
   </details>
 
+  <section class="lt-token" id="lt-token" hidden>
+    <p data-i18n="pair.token_intro"></p>
+    <ol class="lt-note">
+      <li data-i18n="pair.token_step_request"></li>
+      <li data-i18n="pair.token_step_appliance"></li>
+    </ol>
+    <button class="homey-button-secondary-full" id="lt-token-request" type="button" data-i18n="pair.token_request"></button>
+    <p class="lt-note" id="lt-token-status" hidden></p>
+    <div class="homey-form-group lt-field">
+      <label class="homey-form-label" for="lt-token-value" data-i18n="pair.token"></label>
+      <input class="homey-form-input" id="lt-token-value" type="password" autocomplete="off" spellcheck="false" />
+    </div>
+    <p class="lt-note" data-i18n="pair.token_manual"></p>
+  </section>
+
   <button class="homey-button-primary-full" id="lt-connect" type="submit" data-i18n="pair.connect"></button>
   <p class="lt-note" id="lt-status" hidden data-i18n="pair.connecting"></p>
   <p class="lt-error" id="lt-error" hidden></p>
@@ -53,7 +69,7 @@
 <script type="application/javascript">
   (function () {
     var form = document.getElementById('lt-form');
-    var host = document.getElementById('lt-host');
+    var hostInput = document.getElementById('lt-host');
     var button = document.getElementById('lt-connect');
     var status = document.getElementById('lt-status');
     var error = document.getElementById('lt-error');
@@ -61,12 +77,20 @@
     var pskReason = document.getElementById('lt-psk-reason');
     var pskIdentity = document.getElementById('lt-psk-identity');
     var pskKey = document.getElementById('lt-psk-key');
+    var tokenSection = document.getElementById('lt-token');
+    var tokenButton = document.getElementById('lt-token-request');
+    var tokenStatus = document.getElementById('lt-token-status');
+    var tokenValue = document.getElementById('lt-token-value');
     var list = document.getElementById('lt-list');
     var searchStatus = document.getElementById('lt-search-status');
     var searchButton = document.getElementById('lt-search');
     // The appliance last chosen from the list, while its address is still in the field.
     var picked = null;
     var connecting = false;
+
+    function host() {
+      return hostInput.value.trim();
+    }
 
     function setBusy(busy) {
       connecting = busy;
@@ -79,11 +103,58 @@
       });
     }
 
+    function showError(err) {
+      error.textContent = (err && err.message) || String(err);
+      error.hidden = false;
+    }
+
+    // The appliance only sends a token while its owner switches on remote
+    // control, so the request runs on Homey while the view checks on it.
+    function pollToken() {
+      return Homey.emit('legacy_token_status', {}).then(function (result) {
+        if (result && result.state === 'waiting') {
+          return new Promise(function (resolve) {
+            setTimeout(resolve, 2000);
+          }).then(pollToken);
+        }
+        return result || { state: 'failed' };
+      });
+    }
+
+    tokenButton.addEventListener('click', function () {
+      error.hidden = true;
+      tokenStatus.textContent = Homey.__('pair.token_waiting');
+      tokenStatus.hidden = false;
+      tokenButton.classList.add('is-loading');
+      tokenButton.disabled = true;
+      Homey.emit('legacy_token_start', { host: host() })
+        .then(pollToken)
+        .then(function (result) {
+          if (result.state === 'done' && result.token) {
+            tokenValue.value = result.token;
+            tokenStatus.textContent = Homey.__('pair.token_received');
+            form.requestSubmit ? form.requestSubmit() : button.click();
+            return;
+          }
+          tokenStatus.hidden = true;
+          showError(result.error || Homey.__('errors.token_timeout'));
+        })
+        .catch(function (err) {
+          tokenStatus.hidden = true;
+          showError(err);
+        })
+        .then(function () {
+          tokenButton.classList.remove('is-loading');
+          tokenButton.disabled = false;
+        });
+    });
+
     function connect() {
       if (connecting) return;
-      var request = { host: host.value.trim() };
+      var request = { host: host() };
       if (picked && picked.host === request.host) request.plaintextPort = picked.plaintextPort;
-      if (psk.open && (pskIdentity.value.trim() || pskKey.value.trim())) {
+      if (!tokenSection.hidden && tokenValue.value.trim()) request.token = tokenValue.value.trim();
+      else if (psk.open && (pskIdentity.value.trim() || pskKey.value.trim())) {
         request.pskIdentity = pskIdentity.value.trim();
         request.pskKey = pskKey.value.trim();
       }
@@ -92,6 +163,12 @@
 
       Homey.emit('probe', request)
         .then(function (result) {
+          if (result && result.needsToken) {
+            tokenSection.hidden = false;
+            psk.hidden = true;
+            tokenButton.focus();
+            return;
+          }
           if (result && result.needsPsk) {
             psk.open = true;
             if (result.ownerUuid && !pskIdentity.value.trim()) pskIdentity.value = result.ownerUuid;
@@ -104,10 +181,7 @@
             Homey.done();
           });
         })
-        .catch(function (err) {
-          error.textContent = (err && err.message) || String(err);
-          error.hidden = false;
-        })
+        .catch(showError)
         .then(function () {
           setBusy(false);
         });
@@ -117,11 +191,11 @@
       var item = document.createElement('button');
       var title = document.createElement('span');
       var detail = document.createElement('small');
+      var details = [];
       item.type = 'button';
       item.className = 'homey-button-secondary-shadow-full lt-item';
       item.dataset.added = String(!!appliance.added);
       item.disabled = connecting || !!appliance.added;
-      var details = [];
       if (appliance.name) details.push(appliance.host);
       if (appliance.added) details.push(Homey.__('pair.already_added'));
       title.textContent = appliance.name || appliance.host;
@@ -130,7 +204,11 @@
       if (details.length) item.appendChild(detail);
       item.addEventListener('click', function () {
         picked = appliance;
-        host.value = appliance.host;
+        hostInput.value = appliance.host;
+        // A token asked for another appliance does not go to this one.
+        tokenSection.hidden = true;
+        tokenValue.value = '';
+        psk.hidden = false;
         connect();
       });
       list.appendChild(item);

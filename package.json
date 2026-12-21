@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.check.json",
     "test": "node --import tsx --test test/*.test.ts",
     "probe": "tsx scripts/probe.ts",
-    "search": "tsx scripts/search.ts"
+    "search": "tsx scripts/search.ts",
+    "legacy": "tsx scripts/legacy.ts"
   },
   "dependencies": {
     "cbor-x": "^1.6.0"

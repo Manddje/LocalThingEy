@@ -12,6 +12,9 @@ const HREF_TEMPERATURE_DESIRED = '/temperature/desired/0';
 const HREF_TEMPERATURE_CONTROL = '/temperature/control/vs/0';
 const HREF_HUMIDITY = '/humidity/vs/0';
 const HREF_WIND = '/wind/strength/vs/0';
+/** Where boards on the older 8888 interface keep the fan, as a level 0 (auto) to 4. */
+const HREF_AIRFLOW = '/airflow/vs/0';
+const AIRFLOW_NAMES: Record<string, string> = { '0': 'Auto', '1': 'Low', '2': 'Medium', '3': 'High', '4': 'Turbo' };
 
 /** The values of the `ac_mode` capability. */
 export const AC_MODES = ['auto', 'cool', 'dry', 'fan', 'heat'] as const;
@@ -132,6 +135,9 @@ export function setpointRange(resources: Resources): { min: number; max: number;
 }
 
 interface Fan {
+  href: string;
+  /** The field a level is written to; a list (`modes`) or a plain value. */
+  field: string;
   codes: string[];
   names: string[];
   current?: string;
@@ -139,10 +145,31 @@ interface Fan {
 
 function fan(resources: Resources): Fan | undefined {
   const wind = rep(resources, HREF_WIND);
-  if (!wind) return undefined;
-  const codes = list(wind[`${SAMSUNG}supportedModes`]);
-  const names = list(wind[`${SAMSUNG}modesName`]);
-  return { codes, names: names.length === codes.length ? names : codes, current: first(wind[`${SAMSUNG}modes`]) };
+  if (wind) {
+    const codes = list(wind[`${SAMSUNG}supportedModes`]);
+    const names = list(wind[`${SAMSUNG}modesName`]);
+    return {
+      href: HREF_WIND,
+      field: `${SAMSUNG}modes`,
+      codes,
+      names: names.length === codes.length ? names : codes,
+      current: first(wind[`${SAMSUNG}modes`]),
+    };
+  }
+  const airflow = rep(resources, HREF_AIRFLOW);
+  if (!airflow || airflow[`${SAMSUNG}speedLevel`] === undefined) return undefined;
+  // Older boards list no levels; the scale is then the whole 0 to 4.
+  const listed = (Array.isArray(airflow[`${SAMSUNG}supportedSpeedLevels`]) ? (airflow[`${SAMSUNG}supportedSpeedLevels`] as unknown[]) : [])
+    .map(String)
+    .filter((code) => code in AIRFLOW_NAMES);
+  const codes = listed.length ? listed : Object.keys(AIRFLOW_NAMES);
+  return {
+    href: HREF_AIRFLOW,
+    field: `${SAMSUNG}speedLevel`,
+    codes,
+    names: codes.map((code) => AIRFLOW_NAMES[code]),
+    current: String(airflow[`${SAMSUNG}speedLevel`]),
+  };
 }
 
 /**
@@ -240,8 +267,9 @@ export function temperatureCommand(resources: Resources, target: number): Write 
 
 /** The write for fan speed `id` (`auto`, `1` …), or undefined if the unit has no such level. */
 export function fanCommand(resources: Resources, id: string): Write | undefined {
+  const state = fan(resources);
   const speed = fanSpeeds(resources).find((entry) => entry.id === id);
-  return speed ? { href: HREF_WIND, body: { [`${SAMSUNG}modes`]: speed.code } } : undefined;
+  return state && speed ? { href: state.href, body: { [state.field]: speed.code } } : undefined;
 }
 
 export function isOn(resources: Resources): boolean {

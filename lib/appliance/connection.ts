@@ -4,13 +4,15 @@
  *
  * Appliances that support push send changes as they happen, but only while
  * their own cloud connection is up, so everything is also re-read every 30
- * seconds. Brief disconnects are normal for these appliances: the last
+ * seconds. Appliances on the older 8888 bridge have no push and are only
+ * polled. Brief disconnects are normal for these appliances: the last
  * values are kept and the appliance is reported unreachable only once a
  * reconnect has failed too.
  */
 import { EventEmitter } from 'node:events';
 
-import { ApplianceCredential, OcfClient, OcfResponseError } from '../protocol';
+import { LegacyClient } from '../legacy/client';
+import { ApplianceCredential, OcfClient, OcfResponseError, isPsk } from '../protocol';
 import { connect, readIdentity } from './pairing';
 
 const POLL_INTERVAL_MS = 30000;
@@ -30,6 +32,8 @@ export interface ConnectionOptions {
   observeHrefs: readonly string[];
   /** Read these one by one instead of the `/device/0` collection. */
   readHrefs?: readonly string[];
+  /** An appliance on the older HTTPS bridge (TCP 8888), and its device token. */
+  legacy?: { token: string };
   log?: (message: string) => void;
 }
 
@@ -42,7 +46,18 @@ export interface ApplianceConnection {
    */
   on(event: 'update', listener: (resources: Resources, full: boolean) => void): this;
   on(event: 'available', listener: () => void): this;
-  on(event: 'unavailable', listener: (reason: string) => void): this;
+  on(event: 'unavailable', listener: (reason: string, error: Error) => void): this;
+}
+
+/**
+ * The open link to an appliance: a DTLS session, or the stateless 8888
+ * bridge, which only answers polls.
+ */
+interface Link {
+  readonly closed: boolean;
+  readAll(): Promise<Resources>;
+  write(href: string, body: Record<string, unknown>): Promise<unknown>;
+  close(): Promise<void>;
 }
 
 /**
@@ -64,7 +79,7 @@ export class WrongApplianceError extends Error {
 }
 
 export class ApplianceConnection extends EventEmitter {
-  private client: OcfClient | undefined;
+  private link: Link | undefined;
   private resources: Resources = {};
   private stopped = true;
   private available = false;
@@ -82,7 +97,7 @@ export class ApplianceConnection extends EventEmitter {
   }
 
   get connected(): boolean {
-    return this.client !== undefined && !this.client.session.isClosed;
+    return this.link !== undefined && !this.link.closed;
   }
 
   start(): void {
@@ -95,17 +110,17 @@ export class ApplianceConnection extends EventEmitter {
   async stop(): Promise<void> {
     this.stopped = true;
     clearTimeout(this.timer);
-    const client = this.client;
-    this.client = undefined;
+    const link = this.link;
+    this.link = undefined;
     await this.busy.catch(() => undefined);
-    await client?.close().catch(() => undefined);
+    await link?.close().catch(() => undefined);
   }
 
   /** Write properties to a resource, then show them without waiting for a poll. */
   async write(href: string, body: Record<string, unknown>): Promise<void> {
-    const client = this.client;
-    if (!client) throw new Error('The appliance is not connected');
-    const answer = await this.serial(() => client.write(href, body));
+    const link = this.link;
+    if (!link) throw new Error('The appliance is not connected');
+    const answer = await this.serial(() => link.write(href, body));
     const control = answer && typeof answer === 'object' ? (answer as { controlResponse?: unknown }).controlResponse : undefined;
     if (control && typeof control === 'object' && (control as { result?: unknown }).result === false) {
       throw new ControlRefusedError(href);
@@ -125,7 +140,7 @@ export class ApplianceConnection extends EventEmitter {
   private async tick(): Promise<void> {
     if (this.stopped) return;
     try {
-      if (!this.client) await this.serial(() => this.open());
+      if (!this.link) await this.serial(() => this.open());
       else await this.serial(() => this.poll());
       this.failures = 0;
       this.attempt = 0;
@@ -134,15 +149,15 @@ export class ApplianceConnection extends EventEmitter {
     } catch (error) {
       if (this.stopped) return;
       const reason = (error as Error).message;
-      this.log(`${this.client ? 'poll' : 'connect'} failed: ${reason}`);
-      if (this.client && ++this.failures < POLL_FAILURES_BEFORE_RECONNECT && !this.client.session.isClosed) {
+      this.log(`${this.link ? 'poll' : 'connect'} failed: ${reason}`);
+      if (this.link && ++this.failures < POLL_FAILURES_BEFORE_RECONNECT && !this.link.closed) {
         return this.schedule(POLL_INTERVAL_MS);
       }
-      const hadSession = this.client !== undefined;
+      const hadSession = this.link !== undefined;
       await this.drop();
       // A dropped session gets one quiet reconnect before the appliance is
       // called unreachable.
-      if (!hadSession || error instanceof WrongApplianceError) this.setUnavailable(reason);
+      if (!hadSession || error instanceof WrongApplianceError) this.setUnavailable(reason, error as Error);
       const delay = RECONNECT_DELAYS_MS[Math.min(this.attempt, RECONNECT_DELAYS_MS.length - 1)];
       this.attempt += 1;
       this.schedule(delay);
@@ -150,42 +165,76 @@ export class ApplianceConnection extends EventEmitter {
   }
 
   private async open(): Promise<void> {
+    this.link = this.options.legacy ? await this.openLegacy(this.options.legacy.token) : await this.openOcf();
+    this.emit('update', this.resources, true);
+  }
+
+  private async openOcf(): Promise<Link> {
     const { options } = this;
     const client = await connect(options);
+    let link: Link | undefined;
     try {
       const identity = await readIdentity(client);
       if (identity.deviceId !== options.deviceId) throw new WrongApplianceError();
-      const batch = await this.readAll(client);
+      link = {
+        get closed() {
+          return client.session.isClosed;
+        },
+        readAll: () => this.readOcf(client),
+        write: (href, body) => client.write(href, body),
+        close: () => client.close(),
+      };
+      const batch = await link.readAll();
       if (Object.keys(batch).length === 0) throw new Error('The appliance reported no resources');
       if (this.stopped) throw new Error('stopped');
 
       this.resources = batch;
-      this.client = client;
+      // Set before subscribing: the first notifications come with the answers.
+      this.link = link;
       client.onChange = (change) => {
-        if (this.client !== client || !change.value || typeof change.value !== 'object') return;
+        if (this.link !== link || !change.value || typeof change.value !== 'object') return;
         this.merge(change.href, change.value as Record<string, unknown>);
         this.emit('update', this.resources, false);
       };
       client.session.on('close', (error) => {
-        if (this.client !== client || this.stopped) return;
+        if (this.link !== link || this.stopped) return;
         this.log(`session closed: ${error?.message ?? 'by us'}`);
         this.schedule(0); // the next tick notices and reconnects
       });
       for (const href of options.observeHrefs) {
         if (href in batch) await client.observe(href);
       }
-      this.emit('update', this.resources, true);
+      return link;
     } catch (error) {
+      if (link && this.link === link) this.link = undefined;
       await client.close().catch(() => undefined);
       throw error;
     }
   }
 
+  /** The 8888 bridge has no session and no push: each poll is a fresh read. */
+  private async openLegacy(token: string): Promise<Link> {
+    const { options } = this;
+    if (isPsk(options.credential)) throw new Error('The 8888 bridge needs the app certificate');
+    const client = new LegacyClient({ host: options.host, port: options.port, credential: options.credential, token });
+    const batch = await client.readAll();
+    if (client.identity().deviceId !== options.deviceId) throw new WrongApplianceError();
+    if (Object.keys(batch).length === 0) throw new Error('The appliance reported no resources');
+    if (this.stopped) throw new Error('stopped');
+    this.resources = batch;
+    return {
+      closed: false,
+      readAll: () => client.readAll(),
+      write: (href, body) => client.write(href, body),
+      close: async () => undefined,
+    };
+  }
+
   private async poll(): Promise<void> {
-    const client = this.client;
-    if (!client) return;
-    if (client.session.isClosed) throw new Error('the session closed');
-    const batch = await this.readAll(client);
+    const link = this.link;
+    if (!link) return;
+    if (link.closed) throw new Error('the session closed');
+    const batch = await link.readAll();
     // A short answer never removes a resource: one read cannot tell a lost
     // resource from an incomplete reply.
     for (const [href, rep] of Object.entries(batch)) this.resources = { ...this.resources, [href]: rep };
@@ -193,7 +242,7 @@ export class ApplianceConnection extends EventEmitter {
   }
 
   /** The collection, or each listed resource on boards without one. */
-  private async readAll(client: OcfClient): Promise<Resources> {
+  private async readOcf(client: OcfClient): Promise<Resources> {
     const hrefs = this.options.readHrefs;
     if (!hrefs) return client.readBatch('/device/0');
     const resources: Resources = {};
@@ -211,16 +260,16 @@ export class ApplianceConnection extends EventEmitter {
 
   /** Try to connect now instead of at the next scheduled attempt. */
   retryNow(): void {
-    if (this.stopped || this.client) return;
+    if (this.stopped || this.link) return;
     this.attempt = 0;
     this.schedule(0);
   }
 
   private async drop(): Promise<void> {
-    const client = this.client;
-    this.client = undefined;
+    const link = this.link;
+    this.link = undefined;
     this.failures = 0;
-    await client?.close().catch(() => undefined);
+    await link?.close().catch(() => undefined);
   }
 
   // -- helpers --------------------------------------------------------------
@@ -247,9 +296,9 @@ export class ApplianceConnection extends EventEmitter {
     this.emit('available');
   }
 
-  private setUnavailable(reason: string): void {
+  private setUnavailable(reason: string, error: Error): void {
     this.available = false;
-    this.emit('unavailable', reason);
+    this.emit('unavailable', reason, error);
   }
 
   private log(message: string): void {
