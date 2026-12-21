@@ -9,6 +9,9 @@ const HREF_MODE = '/mode/vs/0';
 const HREF_WIND = '/wind/strength/vs/0';
 const HREF_SENSORS = '/sensors/vs/0';
 const HREF_HEPA = '/filter/hepafilter/vs/0';
+/** The 8888 TP6X_VTL and HVTL purifiers: the fan as a level, Auto=0, Sleep=1, Low=2, Mid=3, High=4. */
+const HREF_AIRFLOW = '/airflow/vs/0';
+const AIRFLOW_LEVELS = ['Auto', 'Sleep', 'Low', 'Mid', 'High'];
 
 /** The values of the `purifier_mode` capability. */
 export const PURIFIER_MODES = ['auto', 'low', 'mid', 'high', 'max', 'windfree', 'sleep'] as const;
@@ -48,6 +51,8 @@ export function modeOfName(name: string | undefined): PurifierMode | undefined {
 
 interface FanModes {
   href: string;
+  /** How a mode is written: in a `modes` list, as a single code, or as a level number. */
+  write: 'list' | 'code' | 'level';
   /** Code and name of each mode the unit offers. */
   modes: { code: string; name: string }[];
   current?: string;
@@ -61,7 +66,12 @@ function fanModes(resources: Resources): FanModes | undefined {
   const mode = rep(resources, HREF_MODE);
   const supported = list(mode?.[`${SAMSUNG}supportedModes`]);
   if (mode && supported.length > 0 && `${SAMSUNG}modes` in mode) {
-    return { href: HREF_MODE, modes: supported.map((name) => ({ code: name, name })), current: first(mode[`${SAMSUNG}modes`]) };
+    return {
+      href: HREF_MODE,
+      write: 'list',
+      modes: supported.map((name) => ({ code: name, name })),
+      current: first(mode[`${SAMSUNG}modes`]),
+    };
   }
   const wind = rep(resources, HREF_WIND);
   if (wind) {
@@ -69,11 +79,31 @@ function fanModes(resources: Resources): FanModes | undefined {
     const names = list(wind[`${SAMSUNG}modesName`]);
     return {
       href: HREF_WIND,
+      write: 'code',
       modes: codes.map((code, index) => ({ code, name: names.length === codes.length ? names[index] : code })),
       current: first(wind[`${SAMSUNG}modes`]),
     };
   }
+  // Other boards' speedLevel is unreliable, so it is read only on these two.
+  const airflow = rep(resources, HREF_AIRFLOW);
+  const level = airflow?.[`${SAMSUNG}speedLevel`];
+  if (level !== undefined && isVtl(resources)) {
+    return {
+      href: HREF_AIRFLOW,
+      write: 'level',
+      modes: AIRFLOW_LEVELS.map((name, index) => ({ code: String(index), name })),
+      current: String(level),
+    };
+  }
   return undefined;
+}
+
+function isVtl(resources: Resources): boolean {
+  const info = rep(resources, '/information/vs/0');
+  return ['modelNum', 'description'].some((name) => {
+    const value = info?.[`${SAMSUNG}${name}`];
+    return typeof value === 'string' && value.toUpperCase().split(/[^A-Z0-9]+/).some((token) => token === 'VTL' || token === 'HVTL');
+  });
 }
 
 /** The modes the unit supports, as `purifier_mode` ids. */
@@ -138,7 +168,8 @@ export function purifierModeCommand(resources: Resources, mode: PurifierMode): W
   const fan = fanModes(resources);
   const entry = fan?.modes.find(({ name }) => modeOfName(name) === mode);
   if (!fan || !entry) return undefined;
-  return { href: fan.href, body: { [`${SAMSUNG}modes`]: fan.href === HREF_MODE ? [entry.code] : entry.code } };
+  if (fan.write === 'level') return { href: fan.href, body: { [`${SAMSUNG}speedLevel`]: Number(entry.code) } };
+  return { href: fan.href, body: { [`${SAMSUNG}modes`]: fan.write === 'list' ? [entry.code] : entry.code } };
 }
 
 export const PURIFIER: ApplianceType = {

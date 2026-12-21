@@ -79,6 +79,42 @@ Wake-on-LAN, using the MAC addresses the TV reported while it was on, or one
 you enter in the device settings. Over Wi-Fi this needs the TV setting
 *Power On with Mobile*.
 
+## Older appliances (HTTPS on TCP 8888)
+
+Some older appliances, including ones with a Wi-Fi dongle,
+do not speak OCF. They have an HTTPS interface on TCP 8888 instead, which the
+app supports for washers, dryers, dishwashers, fridges, air conditioners and
+air purifiers. It translates what that interface reports into the same
+resources, so these appliances get the same capabilities and Flow cards.
+
+The pairing screen notices such an appliance and asks for a device token,
+which the appliance hands out once:
+
+1. Press *Request token*. For 90 seconds Homey asks the appliance for a token.
+2. Meanwhile, switch on Remote Control (or Smart Control) at the appliance.
+   If it is on already, switch it off and on again.
+
+The appliance then sends the token to Homey on TCP 8889. If that does not
+arrive, get the token from a computer in the same network and paste it into
+the pairing screen:
+
+```bash
+npm run legacy -- 192.168.1.50 --token
+```
+
+`--listen <ip>` sets the address the appliance sends the token to, if the
+script picks the wrong one. Allow incoming connections on port 8889 if the
+firewall asks. With a token, `LT_DEVICE_TOKEN=<token> npm run legacy --
+192.168.1.50` reads the appliance.
+
+These appliances do not push changes, so they are read every 30 seconds.
+While Remote Control is off they refuse every request, and the device shows
+that. If an appliance stops accepting its token, remove it and add it again.
+
+Not ported from LocalThings for this interface: ovens and cooktops, setting a
+course or wash settings (only start, pause and stop), and the energy usage
+log.
+
 ## What is here
 
 `app.ts`, `drivers/` and `lib/homey/` are the Homey app; `lib/appliance/` finds
@@ -100,8 +136,12 @@ local network: OCF, which is CoAP over DTLS 1.2 with CBOR bodies.
 
 It has no native modules and one runtime dependency (`cbor-x`).
 
-Not ported yet: Block1 uploads (bodies over 1024 bytes) and the older HTTPS
-interface on TCP 8888.
+`lib/legacy/` talks to the older HTTPS interface on TCP 8888: a lenient
+HTTP client on TLS 1.0 (`https.ts`), the device token (`token.ts`), the
+translation to OCF resources (`translate.ts`) and the client that ties them
+together (`client.ts`).
+
+Not ported yet: Block1 uploads (bodies over 1024 bytes).
 
 ## Try it against an appliance
 

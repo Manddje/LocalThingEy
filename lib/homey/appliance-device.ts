@@ -3,8 +3,9 @@ import { isIP } from 'node:net';
 import Homey from 'homey';
 
 import type { LocalThingsApp } from '../../app';
-import { ApplianceConnection, ControlRefusedError, Resources } from '../appliance/connection';
+import { ApplianceConnection, ControlRefusedError, Resources, WrongApplianceError } from '../appliance/connection';
 import { ApplianceType, Values, remoteControlEnabled } from '../devices/common';
+import { LegacyHttpError, TokenRejectedError, UntranslatableWriteError } from '../legacy/client';
 import { OcfResponseError, PskSecret, formatCode } from '../protocol';
 
 export type { Values };
@@ -124,6 +125,12 @@ export abstract class ApplianceDevice extends Homey.Device {
         throw new Error(this.homey.__('errors.refused', { code: formatCode(error.code) }));
       }
       if (error instanceof ControlRefusedError) throw new Error(this.homey.__('errors.control_refused'));
+      if (error instanceof UntranslatableWriteError) throw new Error(this.homey.__('errors.unsupported'));
+      if (error instanceof TokenRejectedError) throw new Error(this.homey.__('errors.token_rejected'));
+      if (error instanceof LegacyHttpError) {
+        if (error.remoteControlOff) throw new Error(this.homey.__('errors.remote_control_off'));
+        throw new Error(this.homey.__('errors.refused', { code: `HTTP ${error.status}` }));
+      }
       throw error;
     }
   }
@@ -191,8 +198,16 @@ export abstract class ApplianceDevice extends Homey.Device {
     return psk && typeof psk.pskKey === 'string' ? psk : undefined;
   }
 
+  /** The device token, for an appliance on the 8888 bridge. */
+  private legacyToken(): string | undefined {
+    if (this.getStoreValue('transport') !== 'legacy') return undefined;
+    const token = this.getStoreValue('token');
+    return typeof token === 'string' && token ? token : undefined;
+  }
+
   private async connect(): Promise<void> {
     const app = this.homey.app as unknown as LocalThingsApp;
+    const token = this.legacyToken();
     const host = String(this.getSetting('host') ?? '');
     const addedAt = Number(this.getStoreValue('addedAt')) || 0;
     const connection = new ApplianceConnection({
@@ -204,14 +219,20 @@ export abstract class ApplianceDevice extends Homey.Device {
       earlierHosts: app.hostsAddedBefore(addedAt),
       observeHrefs: this.type.observeHrefs,
       readHrefs: this.type.readHrefs,
+      legacy: token ? { token } : undefined,
       log: (message) => this.log(message),
     });
     connection.on('update', (resources, full) => this.apply(resources, full));
     connection.on('available', () => void this.setAvailable().catch(this.error));
-    connection.on('unavailable', (reason) => {
+    connection.on('unavailable', (reason, error) => {
       if (this.onUnreachable(reason)) return;
-      const wrong = reason === 'Another appliance answered at this address';
-      void this.setUnavailable(wrong ? this.homey.__('errors.wrong_appliance') : reason).catch(this.error);
+      let message = reason;
+      if (error instanceof WrongApplianceError) message = this.homey.__('errors.wrong_appliance');
+      else if (error instanceof TokenRejectedError) message = this.homey.__('errors.token_rejected');
+      else if (error instanceof LegacyHttpError && error.remoteControlOff) {
+        message = this.homey.__('errors.remote_control_off');
+      }
+      void this.setUnavailable(message).catch(this.error);
     });
     this.connection = connection;
     connection.start();
