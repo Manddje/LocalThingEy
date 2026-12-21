@@ -1,0 +1,98 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Cycle step",
+    "nl": "Programmastap"
+  },
+  "values": [
+    {
+      "id": "none",
+      "title": {
+        "en": "Idle",
+        "nl": "Geen"
+      }
+    },
+    {
+      "id": "delaywash",
+      "title": {
+        "en": "Delayed start",
+        "nl": "Uitgestelde start"
+      }
+    },
+    {
+      "id": "weightsensing",
+      "title": {
+        "en": "Weighing",
+        "nl": "Wegen"
+      }
+    },
+    {
+      "id": "prewash",
+      "title": {
+        "en": "Prewash",
+        "nl": "Voorwas"
+      }
+    },
+    {
+      "id": "wash",
+      "title": {
+        "en": "Washing",
+        "nl": "Wassen"
+      }
+    },
+    {
+      "id": "rinse",
+      "title": {
+        "en": "Rinsing",
+        "nl": "Spoelen"
+      }
+    },
+    {
+      "id": "spin",
+      "title": {
+        "en": "Spinning",
+        "nl": "Centrifugeren"
+      }
+    },
+    {
+      "id": "drying",
+      "title": {
+        "en": "Drying",
+        "nl": "Drogen"
+      }
+    },
+    {
+      "id": "airwash",
+      "title": {
+        "en": "Air wash",
+        "nl": "Air wash"
+      }
+    },
+    {
+      "id": "cooling",
+      "title": {
+        "en": "Cooling",
+        "nl": "Afkoelen"
+      }
+    },
+    {
+      "id": "wrinkleprevent",
+      "title": {
+        "en": "Wrinkle prevent",
+        "nl": "Kreukbescherming"
+      }
+    },
+    {
+      "id": "finish",
+      "title": {
+        "en": "Finished",
+        "nl": "Klaar"
+      }
+    }
+  ],
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "icon": "/assets/capabilities/step.svg",
+  "insights": false
+}

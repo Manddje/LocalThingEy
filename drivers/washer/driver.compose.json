@@ -1,0 +1,107 @@
+{
+  "name": {
+    "en": "Washer",
+    "nl": "Wasmachine"
+  },
+  "class": "washer",
+  "capabilities": [
+    "operational_state",
+    "washer_job_state",
+    "remaining_time",
+    "progress",
+    "washer_program",
+    "water_temperature",
+    "spin_level",
+    "rinse_cycles",
+    "onoff",
+    "child_lock",
+    "remote_control",
+    "meter_power",
+    "meter_water"
+  ],
+  "capabilitiesOptions": {
+    "onoff": {
+      "setable": false,
+      "uiQuickAction": false,
+      "title": {
+        "en": "Switched on",
+        "nl": "Ingeschakeld"
+      }
+    }
+  },
+  "platforms": [
+    "local"
+  ],
+  "connectivity": [
+    "lan"
+  ],
+  "images": {
+    "small": "{{driverAssetsPath}}/images/small.png",
+    "large": "{{driverAssetsPath}}/images/large.png",
+    "xlarge": "{{driverAssetsPath}}/images/xlarge.png"
+  },
+  "pair": [
+    {
+      "id": "start"
+    }
+  ],
+  "settings": [
+    {
+      "type": "group",
+      "label": {
+        "en": "Connection",
+        "nl": "Verbinding"
+      },
+      "children": [
+        {
+          "id": "host",
+          "type": "text",
+          "label": {
+            "en": "IP address",
+            "nl": "IP-adres"
+          },
+          "value": "",
+          "hint": {
+            "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
+            "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+          }
+        },
+        {
+          "id": "mfl",
+          "type": "checkbox",
+          "label": {
+            "en": "Use max_fragment_length",
+            "nl": "max_fragment_length gebruiken"
+          },
+          "value": false,
+          "hint": {
+            "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+            "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+          }
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "label": {
+        "en": "Control",
+        "nl": "Bediening"
+      },
+      "children": [
+        {
+          "id": "ignore_remote_control",
+          "type": "checkbox",
+          "label": {
+            "en": "Send commands even when remote control is reported off",
+            "nl": "Opdrachten ook sturen als bediening op afstand uit staat"
+          },
+          "value": false,
+          "hint": {
+            "en": "The appliance normally ignores a command while remote control is off, without saying so. Turn this on only after you confirmed yours accepts it.",
+            "nl": "Het apparaat negeert een opdracht normaal als bediening op afstand uit staat, zonder dat te melden. Zet dit alleen aan als je hebt vastgesteld dat jouw apparaat het wel accepteert."
+          }
+        }
+      ]
+    }
+  ]
+}

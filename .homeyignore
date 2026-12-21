@@ -1,0 +1,6 @@
+test
+scripts
+.probe
+tsconfig.check.json
+.github
+*.md

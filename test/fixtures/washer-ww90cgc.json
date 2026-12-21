@@ -1,0 +1,343 @@
+{
+  "/alarms/vs/0": {},
+  "/buzzersound/vs/0": {
+    "setBuzzerSound": "Volume_Low",
+    "setFinishSound": "FinishSound_2",
+    "supportedBuzzerSound": [
+      "Volume_Off",
+      "Volume_Low",
+      "Volume_Med",
+      "Volume_High"
+    ],
+    "supportedFinishSound": [
+      "FinishSound_1",
+      "FinishSound_2",
+      "FinishSound_3"
+    ]
+  },
+  "/configuration/vs/0": {
+    "x.com.samsung.da.countryCode": "NL",
+    "x.com.samsung.da.region": "0000000000"
+  },
+  "/connectionconfig/vs/0": {
+    "autoReconnection": "true",
+    "autoReconnectionMinVersion": "1.0",
+    "autoReconnectionProtocolType": [
+      "helper_hotspot",
+      "ble_ocf"
+    ],
+    "calmConnectionCare": {
+      "role": [
+        "things"
+      ],
+      "version": "1.0"
+    },
+    "supportedWiFiAuthType": [
+      "OPEN",
+      "WEP",
+      "WPA-PSK",
+      "WPA2-PSK",
+      "SAE"
+    ],
+    "supportedWiFiCryptoType": [
+      "TKIP",
+      "AES",
+      "WEP-64",
+      "WEP-128"
+    ],
+    "supportedWiFiFreq": [
+      "2.4G"
+    ]
+  },
+  "/course/vs/0": {
+    "x.com.samsung.da.options": [
+      "DeviceType_0167",
+      "UpdateAllow_NotAllowed",
+      "Course_1C",
+      "LaundryOutTime_0",
+      "SeamlessControl_Disable",
+      "KidsLockBypass_On",
+      "WashingTimes_155",
+      "DrumCleanProposal_40",
+      "DetergentOnce_0",
+      "DetergentLeft_0",
+      "DetergentBase_0",
+      "DetergentAlarm_Off",
+      "DetergentType_0",
+      "DetergentTotal_0",
+      "SoftenerOnce_0",
+      "SoftenerLeft_0",
+      "SoftenerBase_0",
+      "SoftenerAlarm_Off",
+      "SoftenerType_0",
+      "SoftenerTotal_0",
+      "SpecialFunction_4",
+      "AvailableDelayTime_216",
+      "BubbleSoak_Off",
+      "LaundryPlannerUserSetTime_0",
+      "ProgressTimeSet_42285082067CA203B4",
+      "SendToDevice_Off",
+      "GMT_02",
+      "PreWashSetting_Off",
+      "IntensiveSetting_Off",
+      "CloudCourse_00040A0649404D134AB84C0035F004F005F0AC00",
+      "CloudExtraCourse_0A5C286B2D0C55301A",
+      "OneTimeCloudCourse_FFFF1B0049004D004A804C0035F004F005F0AC00",
+      "BubbleSoakSet_00F0F0F00000F0F000000000F000",
+      "EnergyLevelSet_050304040501050404030201020401",
+      "MostUsed_1C8410923FA67F00000000000000",
+      "PreWashAvailableSet_F0F0F0F00000F0F000F0F000F000",
+      "IntensiveAvailableSet_F0F0F0F00000F0F000F0F000F000",
+      "TextureLevel_None",
+      "SavingModeCondition_010102151C1BA0961C8F251C0A061A207F5C55656B0C2D3034030149035E2830",
+      "SavingMode_Off",
+      "WelcomeLighting_2",
+      "SupportedWelcomeLighting_000102",
+      "GeoFenceAlarm",
+      "UsagesDB_ok",
+      "EnergyKW_396",
+      "DrumCleanLog_Empty",
+      "TimeSync_NotSupported"
+    ],
+    "x.com.samsung.da.supportedModes": [
+      "HOMECARE_WIZARD_V2"
+    ],
+    "x.com.samsung.da.supportedOptions": [
+      "31C8410923FA67F1B847E923FA67F25843E933FA57F20857E943FA67F088000913FA67F7485209204A5208780009000A00006841E930FA30F7F841E920FA30F65841E943FA57F8F8102923FA57F96841E920FA37F34841E923FA67FA0811E933FA33F"
+    ]
+  },
+  "/cycleinterface/vs/0": {},
+  "/diagnosis/vs/0": {
+    "x.com.samsung.da.diagnosisStart": "Ready"
+  },
+  "/drlc/0": {
+    "DRLevel": 2,
+    "duration": 1421,
+    "override": false,
+    "start": "2026-12-21T08:24:03Z"
+  },
+  "/drlc/vs/0": {
+    "x.com.samsung.da.drlcLevel": "2",
+    "x.com.samsung.da.durationminutes": "1421",
+    "x.com.samsung.da.override": "Off",
+    "x.com.samsung.da.realSaving": "Off",
+    "x.com.samsung.da.start": "2026-12-21T08:24:03Z"
+  },
+  "/energy/consumption/0": {},
+  "/energy/consumption/vs/0": {
+    "x.com.samsung.da.cumulativeDate": "1797850800",
+    "x.com.samsung.da.cumulativeDateUTC": "1797847200",
+    "x.com.samsung.da.cumulativePower": "87500",
+    "x.com.samsung.da.cumulativeSavedPower": "42726",
+    "x.com.samsung.da.cumulativeUnit": "Wh",
+    "x.com.samsung.da.instantaneousPower": "-500",
+    "x.com.samsung.da.instantaneousPowerUnit": "W"
+  },
+  "/file/information/vs/0": {
+    "x.com.samsung.timeoffset": "+01:00"
+  },
+  "/information/vs/0": {
+    "x.com.samsung.da.description": "DA_WM_TP1_21_COMMON_WW5000C/DC92-03495A_B04C",
+    "x.com.samsung.da.diagDumpType": "file",
+    "x.com.samsung.da.diagEndPoint": "SSM",
+    "x.com.samsung.da.diagLogType": [
+      "errCode",
+      "dump"
+    ],
+    "x.com.samsung.da.diagMinVersion": "3.0",
+    "x.com.samsung.da.diagMnid": "0AJT",
+    "x.com.samsung.da.diagProtocolType": "BLE_OCF",
+    "x.com.samsung.da.diagSetupid": "WF1",
+    "x.com.samsung.da.diagTsId": "DA01",
+    "x.com.samsung.da.items": [
+      {
+        "x.com.samsung.da.description": "DA_WM_TP1_21_COMMON|20348141|20010002001711124ACB020200080000",
+        "x.com.samsung.da.id": "0",
+        "x.com.samsung.da.newVersionAvailable": "0",
+        "x.com.samsung.da.number": "02986A260716(A188)",
+        "x.com.samsung.da.type": "Software"
+      },
+      {
+        "x.com.samsung.da.description": "Firmware_1_DB_20348141250528120FFFFF203495412406195503FFFF(01672034814120349541_30000000)(FileDown:0)(Type:0)",
+        "x.com.samsung.da.id": "1",
+        "x.com.samsung.da.newVersionAvailable": "0",
+        "x.com.samsung.da.number": "03481A25052812,03495A24061955",
+        "x.com.samsung.da.type": "Firmware"
+      },
+      {
+        "x.com.samsung.da.description": "Firmware_2_DB_2025984624053003032FFFFFFFFFFFFFFFFFFFFFFFFE(016720259846FFFFFFFF_30000000)(FileDown:0)(Type:0)",
+        "x.com.samsung.da.id": "2",
+        "x.com.samsung.da.number": "02598F24053003,FFFFFFFFFFFFFF",
+        "x.com.samsung.da.type": "Firmware"
+      }
+    ],
+    "x.com.samsung.da.modelNum": "DA_WM_TP1_21_COMMON|20348141|20010002001711124ACB020200080000",
+    "x.com.samsung.da.otnDUID": "**REDACTED**",
+    "x.com.samsung.da.serialNum": "**REDACTED**"
+  },
+  "/kidslock/0": {
+    "value": false
+  },
+  "/kidslock/vs/0": {
+    "x.com.samsung.da.kidsLock": "Ready"
+  },
+  "/operational/state/0": {
+    "currentJobState": "Wash",
+    "currentMachineState": "**REDACTED**",
+    "jobStates": [
+      "None",
+      "Weightsensing",
+      "Wash",
+      "Rinse",
+      "Spin",
+      "Finish"
+    ],
+    "machineStates": "**REDACTED**",
+    "progressPercentage": "58",
+    "remainingTime": "01:32:00"
+  },
+  "/operational/state/vs/0": {
+    "x.com.samsung.da.delayEndTime": "00:00:00",
+    "x.com.samsung.da.progress": "Wash",
+    "x.com.samsung.da.progressPercentage": "58",
+    "x.com.samsung.da.remainingTime": "01:32:00",
+    "x.com.samsung.da.state": "Run",
+    "x.com.samsung.da.supportedProgress": [
+      "None",
+      "Weightsensing",
+      "Wash",
+      "Rinse",
+      "Spin",
+      "Finish"
+    ]
+  },
+  "/otninformation/vs/0": {
+    "flashingProgress": "",
+    "otnCompleteDate": "2026-09-09",
+    "otnList": [
+      {
+        "modelId": "DA_WM_TP1_21_COMMON",
+        "type": "WIFI",
+        "versions": [
+          "30260716"
+        ],
+        "visVersion": "260716"
+      },
+      {
+        "modelId": "01672034814120349541",
+        "type": "Micom",
+        "versions": [
+          "25052812",
+          "24061955"
+        ],
+        "visVersion": "250528"
+      },
+      {
+        "modelId": "016720259846FFFFFFFF",
+        "type": "Micom",
+        "versions": [
+          "24053003",
+          "FFFFFFFF"
+        ],
+        "visVersion": "240530"
+      },
+      {
+        "modelId": "016720259846FFFFFFFF",
+        "type": "Micom",
+        "versions": [
+          "24053003",
+          "FFFFFFFF"
+        ],
+        "visVersion": "240530"
+      }
+    ],
+    "otnStatus": "None",
+    "otnTarget": "main",
+    "x.com.samsung.da.currentVersionInfo": "00000000",
+    "x.com.samsung.da.newVersionAvailable": "false",
+    "x.com.samsung.da.newVersionNo": "00000000",
+    "x.com.samsung.da.target": ""
+  },
+  "/power/0": {
+    "value": true
+  },
+  "/power/vs/0": {
+    "x.com.samsung.da.power": "On"
+  },
+  "/quickcontrol/info/vs/0": {
+    "supportedVersion": "1.0"
+  },
+  "/realtimenotiforclient/vs/0": {
+    "x.com.samsung.da.periodicnotisubscription": "true",
+    "x.com.samsung.da.timeforshortnoti": "0"
+  },
+  "/remotectrl/0": {
+    "value": false
+  },
+  "/remotectrl/vs/0": {
+    "x.com.samsung.da.remoteControlEnabled": "false"
+  },
+  "/setting/vs/0": {
+    "x.com.samsung.da.supportedSetLanguage": [
+      "ko_KR",
+      "en_US"
+    ]
+  },
+  "/st/washercourse/vs/0": {
+    "x.com.samsung.da.st.courseTable": "Table_02",
+    "x.com.samsung.da.st.washerMode": "Table_02_Course_1C"
+  },
+  "/timezone/vs/0": {
+    "DST": "OFF",
+    "offset": "+01:00",
+    "timezoneid": "Europe/Amsterdam"
+  },
+  "/washer/vs/0": {
+    "x.com.samsung.da.rinseCycles": "2",
+    "x.com.samsung.da.spinLevel": "1400",
+    "x.com.samsung.da.supportedRinseCycles": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+    ],
+    "x.com.samsung.da.supportedSpinLevel": [
+      "RinseHold",
+      "NoSpin",
+      "400",
+      "800",
+      "1000",
+      "1200",
+      "1400"
+    ],
+    "x.com.samsung.da.supportedWaterTemperature": [
+      "None",
+      "Cold",
+      "20",
+      "30",
+      "40",
+      "60",
+      "90"
+    ],
+    "x.com.samsung.da.waterTemperature": "40"
+  },
+  "/water/consumption/vs/0": {
+    "x.com.samsung.da.cumulativeWater": "13320100"
+  },
+  "/wirelessinfo/vs/0": {
+    "connectedApSsid": "**REDACTED**",
+    "macaddressBLE": "**REDACTED**",
+    "macaddressWiFi": "**REDACTED**"
+  },
+  "/wm/editcourse/vs/0": {},
+  "/wm/jobbeginingstatus/vs/0": {
+    "x.com.samsung.da.currentStatus": "None"
+  },
+  "/wm/setinfo/vs/0": {
+    "x.com.samsung.da.isModelSettingPowerOnOff": "false",
+    "x.com.samsung.da.isModelSettingWithoutSC": "true",
+    "x.com.samsung.da.modelCode": "M(None),W(WW90CGC04AAEEN)"
+  }
+}

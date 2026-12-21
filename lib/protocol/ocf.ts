@@ -56,6 +56,25 @@ function decode(href: string, payload: Buffer): unknown {
   }
 }
 
+/**
+ * `{ href: rep }` from a Collection's list. Entries without an href are the
+ * collection's own metadata, and some firmware lists the collection itself,
+ * which is skipped by its `oic.wk.col` type.
+ */
+export function parseBatch(value: unknown): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!Array.isArray(value)) return out;
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object') continue;
+    const { href, rep } = entry as { href?: unknown; rep?: unknown };
+    if (typeof href !== 'string' || !href || !rep || typeof rep !== 'object' || Array.isArray(rep)) continue;
+    const types = (rep as { rt?: unknown }).rt;
+    if (Array.isArray(types) && types.includes('oic.wk.col')) continue;
+    out[href] = rep;
+  }
+  return out;
+}
+
 export class OcfClient {
   constructor(readonly session: DtlsCoapSession) {
     session.on('notification', (delivery) => this.onNotification(delivery));
@@ -117,6 +136,15 @@ export class OcfClient {
     if (Array.isArray(value)) value.forEach(visit);
     else visit(value);
     return out;
+  }
+
+  /**
+   * Read a Collection such as `/device/0`: every resource of the appliance
+   * in one answer, as `{ href: representation }`. `/oic/res` does not list
+   * these resources on most boards; the Collection is where they are.
+   */
+  async readBatch(href = '/device/0', options: { timeoutMs?: number } = {}): Promise<Record<string, unknown>> {
+    return parseBatch(await this.read(href, { timeoutMs: options.timeoutMs ?? 30000 }));
   }
 
   close(): Promise<void> {

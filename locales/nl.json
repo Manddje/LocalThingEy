@@ -1,0 +1,20 @@
+{
+  "pair": {
+    "title": "Samsung-apparaat toevoegen",
+    "intro": "Vul het IP-adres van het apparaat in. Je vindt het in je router of in de SmartThings-app. Laat het apparaat in SmartThings geregistreerd staan.",
+    "host": "IP-adres",
+    "connect": "Verbinden",
+    "connecting": "Het apparaat wordt gezocht. Dit kan tot een minuut duren.",
+    "first_time": "De eerste keer leest de app een openbare code van Samsungs servers. Er wordt geen account gebruikt."
+  },
+  "errors": {
+    "invalid_host": "Vul een geldig IP-adres in.",
+    "no_appliance": "Op dit adres antwoordde geen apparaat. Controleer het adres en of er niets anders lokaal mee verbonden is.",
+    "wrong_type": "Dit is geen __expected__: het apparaat meldt __actual__.",
+    "wrong_appliance": "Op dit adres antwoordt een ander apparaat.",
+    "cloud_unreachable": "Samsungs servers waren niet bereikbaar voor de eenmalige code. Controleer de internetverbinding van Homey.",
+    "not_connected": "Het apparaat is niet verbonden.",
+    "remote_control_off": "Bediening op afstand staat uit op het apparaat. Zet Smart Control aan en probeer het opnieuw.",
+    "refused": "Het apparaat weigerde de opdracht (__code__)."
+  }
+}

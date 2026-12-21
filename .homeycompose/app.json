@@ -1,0 +1,22 @@
+{
+  "id": "com.manddje.localthings",
+  "version": "0.1.0",
+  "compatibility": ">=12.11.0",
+  "sdk": 3,
+  "platforms": ["local"],
+  "name": { "en": "LocalThings", "nl": "LocalThings" },
+  "description": {
+    "en": "Samsung appliances over your home network, without the cloud",
+    "nl": "Samsung-apparaten via je thuisnetwerk, zonder de cloud"
+  },
+  "category": ["appliances"],
+  "brandColor": "#1F6FEB",
+  "permissions": [],
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": { "name": "Manddje" },
+  "source": "https://github.com/Manddje/localthings-homey"
+}

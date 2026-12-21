@@ -1,7 +1,7 @@
 /**
  * Connect to one appliance from your own computer and print what it reports.
  *
- *   npm run probe -- <ip> [--port 49154] [--mfl] [--observe <href>] [--read <href>]
+ *   npm run probe -- <ip> [--port 49154] [--mfl] [--dump] [--observe <href>] [--read <href>]
  *
  * The first run reads a public identifier from Samsung's cloud (no account)
  * and stores a client certificate in `.probe/`, which later runs reuse.
@@ -17,6 +17,7 @@ import {
   loadCredential,
   localSourcePort,
   mintSelfSignedCredential,
+  redact,
 } from '../lib/protocol';
 
 const PREFERRED_PORTS = [49154, 49155, 49153, 49152, 49156, 49157, 49158, 49159, 49160];
@@ -44,7 +45,7 @@ function flag(name: string): string | undefined {
 async function main(): Promise<void> {
   const host = process.argv[2];
   if (!host || host.startsWith('--')) {
-    console.error('Usage: npm run probe -- <ip> [--port N] [--mfl] [--observe <href>] [--read <href>]');
+    console.error('Usage: npm run probe -- <ip> [--port N] [--mfl] [--dump] [--observe <href>] [--read <href>]');
     process.exit(2);
   }
   const keys = loadCredential(await credential());
@@ -81,6 +82,21 @@ async function main(): Promise<void> {
     show('/oic/p', await client.platform());
     const links = await client.resources();
     show('/oic/res', links.map((link) => `${link.href}  ${(link.rt ?? []).join(',')}`));
+
+
+    if (process.argv.includes('--dump')) {
+      // Everything the appliance reports, with personal and network details
+      // removed, in a file that is safe to share.
+      const dump = redact({
+        device: await client.device(),
+        platform: await client.platform(),
+        links,
+        device0: await client.readBatch('/device/0'),
+      }) as { device0: Record<string, unknown> };
+      const file = join(STORE, `dump-${host}.json`);
+      writeFileSync(file, JSON.stringify(dump, null, 2));
+      console.log(`\nWrote ${Object.keys(dump.device0).length} resources from /device/0 to ${file}`);
+    }
 
     const read = flag('--read');
     if (read) show(read, await client.read(read));

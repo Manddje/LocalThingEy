@@ -1,0 +1,11 @@
+{
+  "type": "string",
+  "title": {
+    "en": "Water temperature",
+    "nl": "Watertemperatuur"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "icon": "/assets/capabilities/temperature.svg"
+}

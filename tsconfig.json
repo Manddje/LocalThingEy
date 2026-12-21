@@ -3,8 +3,12 @@
     "target": "ES2022",
     "module": "CommonJS",
     "moduleResolution": "Node",
-    "lib": ["ES2022"],
-    "types": ["node"],
+    "lib": [
+      "ES2022"
+    ],
+    "types": [
+      "node"
+    ],
     "strict": true,
     "noUnusedLocals": true,
     "noImplicitOverride": true,
@@ -13,5 +17,9 @@
     "outDir": ".homeybuild",
     "sourceMap": true
   },
-  "include": ["lib/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"]
+  "include": [
+    "app.ts",
+    "drivers/**/*.ts",
+    "lib/**/*.ts"
+  ]
 }
