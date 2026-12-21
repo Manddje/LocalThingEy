@@ -1,5 +1,5 @@
 {
-  "name": "localthingey",
+  "name": "localthings-homey",
   "version": "0.1.0",
   "private": true,
   "description": "Samsung appliances on Homey over the local network (OCF, CoAP over DTLS), without a cloud account.",
