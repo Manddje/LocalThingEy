@@ -48,10 +48,7 @@ export abstract class FridgeDevice extends ApplianceDevice {
     for (const zone of ZONES) {
       const capability = `target_temperature.${zone}`;
       const range = setpointRange(resources, zone);
-      if (!range || !this.hasCapability(capability)) continue;
-      const options = this.getCapabilityOptions(capability) as { min?: number; max?: number; step?: number };
-      if (options.min === range.min && options.max === range.max && options.step === range.step) continue;
-      await this.setCapabilityOptions(capability, { ...options, ...range });
+      if (range) await this.updateOptions(capability, range);
     }
   }
 

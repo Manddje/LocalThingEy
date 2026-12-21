@@ -88,10 +88,4 @@ export abstract class AirconDevice extends ApplianceDevice {
   private send({ href, body }: Write): Promise<void> {
     return this.command(href, body, { needsRemoteControl: false });
   }
-
-  private async updateOptions(capability: string, wanted: Record<string, unknown>): Promise<void> {
-    const options = this.getCapabilityOptions(capability) as Record<string, unknown>;
-    if (Object.entries(wanted).every(([key, value]) => JSON.stringify(options[key]) === JSON.stringify(value))) return;
-    await this.setCapabilityOptions(capability, { ...options, ...wanted });
-  }
 }

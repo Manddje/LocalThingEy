@@ -235,6 +235,83 @@
           }
         ],
         "id": "fridge_door_open"
+      },
+      {
+        "title": {
+          "en": "The fan mode !{{is|is not}}",
+          "nl": "De ventilatormodus !{{is|is niet}}"
+        },
+        "titleFormatted": {
+          "en": "The fan mode !{{is|is not}} [[mode]]",
+          "nl": "De ventilatormodus !{{is|is niet}} [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=purifier"
+          },
+          {
+            "type": "dropdown",
+            "name": "mode",
+            "title": {
+              "en": "Fan mode",
+              "nl": "Ventilatormodus"
+            },
+            "values": [
+              {
+                "id": "auto",
+                "title": {
+                  "en": "Auto",
+                  "nl": "Automatisch"
+                }
+              },
+              {
+                "id": "low",
+                "title": {
+                  "en": "Low",
+                  "nl": "Laag"
+                }
+              },
+              {
+                "id": "mid",
+                "title": {
+                  "en": "Medium",
+                  "nl": "Middel"
+                }
+              },
+              {
+                "id": "high",
+                "title": {
+                  "en": "High",
+                  "nl": "Hoog"
+                }
+              },
+              {
+                "id": "max",
+                "title": {
+                  "en": "Max",
+                  "nl": "Maximaal"
+                }
+              },
+              {
+                "id": "windfree",
+                "title": {
+                  "en": "WindFree",
+                  "nl": "WindFree"
+                }
+              },
+              {
+                "id": "sleep",
+                "title": {
+                  "en": "Sleep",
+                  "nl": "Slapen"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "purifier_mode_is"
       }
     ],
     "actions": [
@@ -507,6 +584,83 @@
           }
         ],
         "id": "fridge_set_temperature"
+      },
+      {
+        "title": {
+          "en": "Set the fan mode",
+          "nl": "Stel de ventilatormodus in"
+        },
+        "titleFormatted": {
+          "en": "Set the fan mode to [[mode]]",
+          "nl": "Stel de ventilatormodus in op [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=purifier"
+          },
+          {
+            "type": "dropdown",
+            "name": "mode",
+            "title": {
+              "en": "Fan mode",
+              "nl": "Ventilatormodus"
+            },
+            "values": [
+              {
+                "id": "auto",
+                "title": {
+                  "en": "Auto",
+                  "nl": "Automatisch"
+                }
+              },
+              {
+                "id": "low",
+                "title": {
+                  "en": "Low",
+                  "nl": "Laag"
+                }
+              },
+              {
+                "id": "mid",
+                "title": {
+                  "en": "Medium",
+                  "nl": "Middel"
+                }
+              },
+              {
+                "id": "high",
+                "title": {
+                  "en": "High",
+                  "nl": "Hoog"
+                }
+              },
+              {
+                "id": "max",
+                "title": {
+                  "en": "Max",
+                  "nl": "Maximaal"
+                }
+              },
+              {
+                "id": "windfree",
+                "title": {
+                  "en": "WindFree",
+                  "nl": "WindFree"
+                }
+              },
+              {
+                "id": "sleep",
+                "title": {
+                  "en": "Sleep",
+                  "nl": "Slapen"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "purifier_set_mode"
       }
     ]
   },
@@ -953,6 +1107,94 @@
         "lan"
       ],
       "images": {
+        "small": "/drivers/purifier/assets/images/small.png",
+        "large": "/drivers/purifier/assets/images/large.png",
+        "xlarge": "/drivers/purifier/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start"
+        }
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "setable": true,
+          "uiQuickAction": true,
+          "title": {
+            "en": "Turned on",
+            "nl": "Aan"
+          }
+        },
+        "measure_hepa_filter": {
+          "title": {
+            "en": "Filter life left",
+            "nl": "Resterende filterlevensduur"
+          }
+        }
+      },
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "host",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
+                "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+              }
+            },
+            {
+              "id": "mfl",
+              "type": "checkbox",
+              "label": {
+                "en": "Use max_fragment_length",
+                "nl": "max_fragment_length gebruiken"
+              },
+              "value": false,
+              "hint": {
+                "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+                "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+              }
+            }
+          ]
+        }
+      ],
+      "name": {
+        "en": "Air purifier",
+        "nl": "Luchtreiniger"
+      },
+      "class": "airpurifier",
+      "capabilities": [
+        "onoff",
+        "purifier_mode",
+        "measure_pm25",
+        "measure_pm10",
+        "measure_pm1",
+        "measure_hepa_filter",
+        "level_hepa_filter",
+        "measure_power",
+        "meter_power"
+      ],
+      "id": "purifier"
+    },
+    {
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
         "small": "/drivers/washer/assets/images/small.png",
         "large": "/drivers/washer/assets/images/large.png",
         "xlarge": "/drivers/washer/assets/images/xlarge.png"
@@ -1368,6 +1610,68 @@
       "setable": false,
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/program.svg"
+    },
+    "purifier_mode": {
+      "type": "enum",
+      "title": {
+        "en": "Fan mode",
+        "nl": "Ventilatormodus"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capabilities/fan.svg",
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "en": "Auto",
+            "nl": "Automatisch"
+          }
+        },
+        {
+          "id": "low",
+          "title": {
+            "en": "Low",
+            "nl": "Laag"
+          }
+        },
+        {
+          "id": "mid",
+          "title": {
+            "en": "Medium",
+            "nl": "Middel"
+          }
+        },
+        {
+          "id": "high",
+          "title": {
+            "en": "High",
+            "nl": "Hoog"
+          }
+        },
+        {
+          "id": "max",
+          "title": {
+            "en": "Max",
+            "nl": "Maximaal"
+          }
+        },
+        {
+          "id": "windfree",
+          "title": {
+            "en": "WindFree",
+            "nl": "WindFree"
+          }
+        },
+        {
+          "id": "sleep",
+          "title": {
+            "en": "Sleep",
+            "nl": "Slapen"
+          }
+        }
+      ]
     },
     "remaining_time": {
       "type": "number",

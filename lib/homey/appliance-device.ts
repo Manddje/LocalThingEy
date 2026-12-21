@@ -109,6 +109,14 @@ export abstract class ApplianceDevice extends Homey.Device {
     }
   }
 
+  /** Change a capability's options where they differ from `wanted`. */
+  protected async updateOptions(capability: string, wanted: Record<string, unknown>): Promise<void> {
+    if (!this.hasCapability(capability)) return;
+    const options = this.getCapabilityOptions(capability) as Record<string, unknown>;
+    if (Object.entries(wanted).every(([key, value]) => JSON.stringify(options[key]) === JSON.stringify(value))) return;
+    await this.setCapabilityOptions(capability, { ...options, ...wanted });
+  }
+
   /** The capabilities the driver declares. */
   private get declared(): string[] {
     return (this.driver.manifest as { capabilities?: string[] }).capabilities ?? [];

@@ -1,0 +1,37 @@
+{
+  "$extends": [
+    "appliance_readonly"
+  ],
+  "name": {
+    "en": "Air purifier",
+    "nl": "Luchtreiniger"
+  },
+  "class": "airpurifier",
+  "capabilities": [
+    "onoff",
+    "purifier_mode",
+    "measure_pm25",
+    "measure_pm10",
+    "measure_pm1",
+    "measure_hepa_filter",
+    "level_hepa_filter",
+    "measure_power",
+    "meter_power"
+  ],
+  "capabilitiesOptions": {
+    "onoff": {
+      "setable": true,
+      "uiQuickAction": true,
+      "title": {
+        "en": "Turned on",
+        "nl": "Aan"
+      }
+    },
+    "measure_hepa_filter": {
+      "title": {
+        "en": "Filter life left",
+        "nl": "Resterende filterlevensduur"
+      }
+    }
+  }
+}
