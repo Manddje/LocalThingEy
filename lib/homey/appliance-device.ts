@@ -2,7 +2,7 @@ import { isIP } from 'node:net';
 
 import Homey from 'homey';
 
-import type { LocalThingsApp } from '../../app';
+import type { LocalThingEyApp } from '../../app';
 import { ApplianceConnection, ControlRefusedError, Resources, WrongApplianceError } from '../appliance/connection';
 import { relocation } from '../appliance/discovery';
 import { ApplianceType, Values, remoteControlEnabled } from '../devices/common';
@@ -217,7 +217,7 @@ export abstract class ApplianceDevice extends Homey.Device {
   }
 
   private async connect(): Promise<void> {
-    const app = this.homey.app as unknown as LocalThingsApp;
+    const app = this.homey.app as unknown as LocalThingEyApp;
     const token = this.legacyToken();
     const host = String(this.getSetting('host') ?? '');
     const addedAt = Number(this.getStoreValue('addedAt')) || 0;
@@ -271,7 +271,7 @@ export abstract class ApplianceDevice extends Homey.Device {
     // Settings changed or the device went away meanwhile: then this is moot.
     const stale = () => !connection || this.connection !== connection || connection.connected;
     try {
-      const app = this.homey.app as unknown as LocalThingsApp;
+      const app = this.homey.app as unknown as LocalThingEyApp;
       const found = await app.locate(this.getData().id);
       if (!found || stale()) return;
       const current = { host: String(this.getSetting('host') ?? ''), port: Number(this.getStoreValue('port')) };
