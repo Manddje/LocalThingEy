@@ -6,5 +6,8 @@
   "0.1.1": {
     "en": "Fixes: the app could hang on an older appliance, soundbars lost their next and previous buttons, and fridge setpoints showed a wrong value.",
     "nl": "Opgelost: de app kon vastlopen op een ouder apparaat, soundbars raakten hun knoppen Volgende en Vorige kwijt, en koelkasttemperaturen toonden een verkeerde waarde."
+  },
+  "0.1.2": {
+    "en": "Fixes: the app could hang on an older appliance, soundbars lost their next and previous buttons, and fridge setpoints showed a wrong value."
   }
 }
