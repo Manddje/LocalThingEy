@@ -14,12 +14,13 @@ export const REDACTED = '**REDACTED**';
 const SENSITIVE_SUBSTRINGS = [
   'mac', 'serial', 'token', 'login', 'account', 'email', 'userid', 'deviceid', 'uuid', 'duid',
   'tglogid', 'password', 'secret', 'ssolist', 'tvtomobile', 'ssid', 'pincode',
+  'psk', 'keypem', 'privatekey', 'privatedata', 'ipaddr', 'latitude', 'longitude',
 ];
 
 // Too short for substring rules. `n` is the owner-set device name, `tnn`
 // and `cd` the Wi-Fi name and passphrase.
 const SENSITIVE_EXACT = new Set([
-  'n', 'tnn', 'cd', 'nick', 'groupname', 'mastername', 'masterdi',
+  'n', 'tnn', 'cd', 'nick', 'groupname', 'mastername', 'masterdi', 'ip', 'location',
   'x.com.samsung.alexa.code_challenge',
   'x.com.samsung.alexa.userprofile',
   'x.com.samsung.networkaudio.name',
@@ -34,7 +35,7 @@ const SENSITIVE_EXACT = new Set([
 const SENSITIVE_SUFFIXES = ['udn', 'sn', 'dsn', 'city', 'zipcode', 'ipv4', 'ipv6', 'hubeui'];
 
 const CONNECTION_ROW_KEYS = new Set(['name', 'groupname', 'ip']);
-const MAC_VALUE = /\b(?:[0-9a-fA-F]{2}:){3,5}[0-9a-fA-F]{2}\b/g;
+const MAC_VALUE = /\b(?:[0-9a-fA-F]{2}[:-]){3,5}[0-9a-fA-F]{2}\b/g;
 const EMAIL_VALUE = /[\w.+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}\b/g;
 
 function isSensitiveKey(key: string): boolean {

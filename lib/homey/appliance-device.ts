@@ -35,6 +35,8 @@ export abstract class ApplianceDevice extends Homey.Device {
   private relocating = false;
   private relocations = 0;
   private relocateAfter = 0;
+  private reconnectTimer: NodeJS.Timeout | undefined;
+  private gone = false;
 
   override async onInit(): Promise<void> {
     await this.addMissingCapabilities();
@@ -43,10 +45,12 @@ export abstract class ApplianceDevice extends Homey.Device {
   }
 
   override async onUninit(): Promise<void> {
+    this.gone = true;
     await this.disconnect();
   }
 
   override async onDeleted(): Promise<void> {
+    this.gone = true;
     await this.disconnect();
   }
 
@@ -59,7 +63,8 @@ export abstract class ApplianceDevice extends Homey.Device {
     }
     if (event.changedKeys.some((key) => key === 'host' || key === 'mfl')) {
       // The new values are stored only after this returns.
-      this.homey.setTimeout(() => {
+      this.homey.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = this.homey.setTimeout(() => {
         this.disconnect()
           .then(() => this.connect())
           .catch(this.error);
@@ -219,6 +224,8 @@ export abstract class ApplianceDevice extends Homey.Device {
   }
 
   private async connect(): Promise<void> {
+    // Removed while a reconnect was on its way: nothing may connect again.
+    if (this.gone) return;
     const app = this.homey.app as unknown as OwnThingsApp;
     const token = this.legacyToken();
     const host = String(this.getSetting('host') ?? '');
@@ -252,6 +259,7 @@ export abstract class ApplianceDevice extends Homey.Device {
       }
       void this.setUnavailable(message).catch(this.error);
     });
+    if (this.gone) return;
     this.connection = connection;
     connection.start();
   }
@@ -295,6 +303,7 @@ export abstract class ApplianceDevice extends Homey.Device {
   }
 
   private async disconnect(): Promise<void> {
+    this.homey.clearTimeout(this.reconnectTimer);
     const connection = this.connection;
     this.connection = undefined;
     connection?.removeAllListeners();

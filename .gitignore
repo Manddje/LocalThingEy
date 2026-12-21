@@ -2,3 +2,4 @@ node_modules/
 .homeybuild/
 *.pem
 .probe/
+.DS_Store

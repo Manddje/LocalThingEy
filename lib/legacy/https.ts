@@ -126,8 +126,13 @@ export function parseResponse(raw: Buffer): HttpResponse {
   if (!status) throw new Error('not an HTTP response');
   const headers = headerMap(parts.head);
   let body = parts.body;
-  if (headers['content-length'] !== undefined) body = body.subarray(0, Number(headers['content-length']));
-  else if (/chunked/i.test(headers['transfer-encoding'] ?? '')) body = dechunk(body);
+  if (headers['content-length'] !== undefined) {
+    const length = Number(headers['content-length']);
+    if (!Number.isInteger(length) || length < 0) throw new Error('malformed Content-Length');
+    // The connection closed early: half a body must not pass for an answer.
+    if (body.length < length) throw new Error('incomplete HTTP response');
+    body = body.subarray(0, length);
+  } else if (/chunked/i.test(headers['transfer-encoding'] ?? '')) body = dechunk(body);
   return { status: Number(status[1]), headers, body };
 }
 

@@ -34,6 +34,7 @@ class Bridge {
   readonly received: Received[] = [];
   operation = 'Run';
   remoteControlOff = false;
+  garbled = false;
   sawClientCertificate = false;
   negotiated: string | undefined;
   private server!: Server;
@@ -89,6 +90,7 @@ class Bridge {
     if (headers.authorization !== `Bearer ${TOKEN}`) return this.reply(socket, 401, { errorCode: 'SHE-000' });
     if (this.remoteControlOff) return this.reply(socket, 403, { errorCode: 'SHE-001' });
     if (method === 'PUT') return this.reply(socket, 200, {});
+    if (this.garbled) return this.reply(socket, 200, 'Service starting');
     if (path === '/devices/0/operation') return this.reply(socket, 200, { Operation: { state: this.operation } });
     const body = capture[path];
     if (body === undefined) return this.reply(socket, 404, { errorCode: 'SHE-404' });
@@ -158,6 +160,23 @@ test('a chunk size that is not a plain hex number ends the body', () => {
   }
   // A chunk cut short gives what arrived.
   assert.equal(parseResponse(Buffer.from(`${head}ff\r\nabc`)).body.toString(), 'abc');
+});
+
+test('a read that answers without JSON fails instead of reporting nothing', async () => {
+  bridge.garbled = true;
+  try {
+    await assert.rejects(client().readAll(), /did not answer with JSON/);
+  } finally {
+    bridge.garbled = false;
+  }
+});
+
+test('a body cut short or a bad length is an error, not an answer', () => {
+  const head = 'HTTP/1.1 200 OK\r\nContent-Length: ';
+  assert.throws(() => parseResponse(Buffer.from(`${head}1000\r\n\r\n{"Device":{"a"`)), /incomplete HTTP response/);
+  assert.throws(() => parseResponse(Buffer.from(`${head}abc\r\n\r\n{}`)), /malformed Content-Length/);
+  assert.throws(() => parseResponse(Buffer.from(`${head}-1\r\n\r\n{}`)), /malformed Content-Length/);
+  assert.equal(parseResponse(Buffer.from(`${head}2\r\n\r\n{}extra`)).body.toString(), '{}');
 });
 
 test('speaks TLS 1.0 with the client certificate', async () => {

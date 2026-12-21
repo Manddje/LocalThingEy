@@ -4,3 +4,4 @@ scripts
 tsconfig.check.json
 .github
 *.md
+.DS_Store

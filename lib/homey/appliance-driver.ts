@@ -76,25 +76,38 @@ export abstract class ApplianceDriver extends Homey.Driver {
   override async onPair(session: Parameters<Homey.Driver['onPair']>[0]): Promise<void> {
     session.setHandler('search', async () => this.search());
     let tokenRequest: TokenRequest | undefined;
-    const abort = new AbortController();
+    let tokenHost: string | undefined;
+    let abort = new AbortController();
+    let closed = false;
+    // One request at a time: they share the port the appliance calls back on.
+    let last: Promise<unknown> = Promise.resolve();
     session.setHandler('probe', async (request: ProbeRequest) => this.probe(request ?? {}));
     // Getting a token waits for the owner at the appliance, longer than one
     // call to the pair view may take, so it runs in the background and the
     // view asks how it is going.
     session.setHandler('legacy_token_start', async (request: { host?: string }) => {
-      if (tokenRequest?.state === 'waiting') return tokenRequest;
       const host = String(request?.host ?? '').trim();
+      if (tokenRequest?.state === 'waiting' && (!host || host === tokenHost)) return tokenRequest;
       if (isIP(host) === 0) throw new Error(this.homey.__('errors.invalid_host'));
+      // Another appliance was chosen: its request replaces the one running.
+      abort.abort();
+      abort = new AbortController();
+      if (closed) abort.abort();
+      const { signal } = abort;
       const current: TokenRequest = { state: 'waiting' };
       tokenRequest = current;
-      void this.requestToken(host, abort.signal).then(
+      tokenHost = host;
+      last = last.then(() => this.requestToken(host, signal)).then(
         (token) => Object.assign(current, token ? { state: 'done', token } : { state: 'failed', error: this.homey.__('errors.token_timeout') }),
         (error: Error) => Object.assign(current, { state: 'failed', error: this.tokenError(error) }),
       );
       return current;
     });
     session.setHandler('legacy_token_status', async () => tokenRequest ?? { state: 'failed' });
-    session.setHandler('disconnect', async () => abort.abort());
+    session.setHandler('disconnect', async () => {
+      closed = true;
+      abort.abort();
+    });
   }
 
   /** The appliances of this type on the network, for the pair view to offer. */

@@ -9,12 +9,16 @@ module.exports = class AirConditionerDriver extends ApplianceDriver {
 
   override async onInit(): Promise<void> {
     const { flow } = this.homey;
-    flow
-      .getActionCard('ac_set_mode')
-      .registerRunListener(async ({ device, mode }: Args & { mode: AcMode }) => {
-        await device.setMode(mode);
-        await device.setCapabilityValue('ac_mode', mode).catch(device.error);
-      });
+    const setMode = flow.getActionCard('ac_set_mode');
+    setMode.registerArgumentAutocompleteListener('mode', async (query: string, { device }: Args) =>
+      device.modeChoices().filter(({ name }) => name.toLowerCase().includes(query.toLowerCase())),
+    );
+    // A Flow made when the card had a fixed list stored the mode itself.
+    setMode.registerRunListener(async ({ device, mode }: Args & { mode: AcMode | { id: AcMode } }) => {
+      const id = typeof mode === 'string' ? mode : mode.id;
+      await device.setMode(id);
+      await device.setCapabilityValue('ac_mode', id).catch(device.error);
+    });
     flow
       .getConditionCard('ac_mode_is')
       .registerRunListener(({ device, mode }: Args & { mode: AcMode }) => device.getCapabilityValue('ac_mode') === mode);

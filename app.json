@@ -421,49 +421,12 @@
             "filter": "driver_id=aircon"
           },
           {
-            "type": "dropdown",
+            "type": "autocomplete",
             "name": "mode",
             "title": {
               "en": "Mode",
               "nl": "Modus"
-            },
-            "values": [
-              {
-                "id": "auto",
-                "title": {
-                  "en": "Auto",
-                  "nl": "Automatisch"
-                }
-              },
-              {
-                "id": "cool",
-                "title": {
-                  "en": "Cool",
-                  "nl": "Koelen"
-                }
-              },
-              {
-                "id": "dry",
-                "title": {
-                  "en": "Dry",
-                  "nl": "Drogen"
-                }
-              },
-              {
-                "id": "fan",
-                "title": {
-                  "en": "Fan",
-                  "nl": "Ventileren"
-                }
-              },
-              {
-                "id": "heat",
-                "title": {
-                  "en": "Heat",
-                  "nl": "Verwarmen"
-                }
-              }
-            ]
+            }
           }
         ],
         "id": "ac_set_mode"
@@ -709,63 +672,12 @@
             "filter": "driver_id=purifier"
           },
           {
-            "type": "dropdown",
+            "type": "autocomplete",
             "name": "mode",
             "title": {
               "en": "Fan mode",
               "nl": "Ventilatormodus"
-            },
-            "values": [
-              {
-                "id": "auto",
-                "title": {
-                  "en": "Auto",
-                  "nl": "Automatisch"
-                }
-              },
-              {
-                "id": "low",
-                "title": {
-                  "en": "Low",
-                  "nl": "Laag"
-                }
-              },
-              {
-                "id": "mid",
-                "title": {
-                  "en": "Medium",
-                  "nl": "Middel"
-                }
-              },
-              {
-                "id": "high",
-                "title": {
-                  "en": "High",
-                  "nl": "Hoog"
-                }
-              },
-              {
-                "id": "max",
-                "title": {
-                  "en": "Max",
-                  "nl": "Maximaal"
-                }
-              },
-              {
-                "id": "windfree",
-                "title": {
-                  "en": "WindFree",
-                  "nl": "WindFree"
-                }
-              },
-              {
-                "id": "sleep",
-                "title": {
-                  "en": "Sleep",
-                  "nl": "Slapen"
-                }
-              }
-            ]
+            }
           }
         ],
         "id": "purifier_set_mode"
@@ -1826,7 +1738,7 @@
         {
           "id": "airwashing",
           "title": {
-            "en": "Air wash",
+            "en": "Air washing",
             "nl": "Luchtreiniging"
           }
         },
