@@ -1,0 +1,76 @@
+{
+  "title": {
+    "en": "The fan mode !{{is|is not}}",
+    "nl": "De ventilatormodus !{{is|is niet}}"
+  },
+  "titleFormatted": {
+    "en": "The fan mode !{{is|is not}} [[mode]]",
+    "nl": "De ventilatormodus !{{is|is niet}} [[mode]]"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=purifier"
+    },
+    {
+      "type": "dropdown",
+      "name": "mode",
+      "title": {
+        "en": "Fan mode",
+        "nl": "Ventilatormodus"
+      },
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "en": "Auto",
+            "nl": "Automatisch"
+          }
+        },
+        {
+          "id": "low",
+          "title": {
+            "en": "Low",
+            "nl": "Laag"
+          }
+        },
+        {
+          "id": "mid",
+          "title": {
+            "en": "Medium",
+            "nl": "Middel"
+          }
+        },
+        {
+          "id": "high",
+          "title": {
+            "en": "High",
+            "nl": "Hoog"
+          }
+        },
+        {
+          "id": "max",
+          "title": {
+            "en": "Max",
+            "nl": "Maximaal"
+          }
+        },
+        {
+          "id": "windfree",
+          "title": {
+            "en": "WindFree",
+            "nl": "WindFree"
+          }
+        },
+        {
+          "id": "sleep",
+          "title": {
+            "en": "Sleep",
+            "nl": "Slapen"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "string",
+  "title": {
+    "en": "Dry level",
+    "nl": "Droogniveau"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "icon": "/assets/capabilities/step.svg"
+}

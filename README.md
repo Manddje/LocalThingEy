@@ -4,8 +4,10 @@ Samsung appliances on Homey over the local network, with no cloud account.
 A Homey counterpart to [LocalThings](https://github.com/mbillow/localthings)
 for Home Assistant.
 
-**Status: the Homey app pairs by IP address and has one driver, for washing
-machines. It has not run on a Homey yet.**
+**Status: the Homey app pairs by IP address and has drivers for washing
+machines, dryers, dishwashers, refrigerators, air conditioners and air
+purifiers. Reading has been tried on one real washing machine; the app has not
+run on a Homey yet.**
 
 ## Install on a Homey Pro
 
@@ -25,11 +27,31 @@ appliance's IP address. Give the appliance a fixed address in your router,
 since the app finds it by that address. The first pairing contacts Samsung
 once, without an account, to make the client certificate.
 
-The washing machine shows its state, step, time remaining, progress, program,
-temperature, spin speed, rinses, child lock, remote control and its energy
-and water meters. Flow cards start, pause and stop a cycle and trigger when
-one starts or finishes. Starting and pausing need Smart Control switched on
-at the machine.
+## What each driver does
+
+| Driver | Shows | Controls |
+|---|---|---|
+| Washer | state, step, time remaining, progress, program, temperature, spin speed, rinses, child lock, remote control, power, energy, water | start, pause, stop |
+| Dryer | state, step, time remaining, progress, program, dry level, wrinkle prevention, child lock, remote control, power, energy | start, pause, stop |
+| Dishwasher | state, step, time remaining, progress, program, child lock, remote control, power, energy, water | start, pause, stop |
+| Refrigerator | fridge and freezer temperature and setpoint, doors, rapid cooling and freezing, power, energy | setpoints, rapid cooling and freezing |
+| Air conditioner | on/off, mode, setpoint, temperature, humidity, fan speed, power, energy | on/off, mode, setpoint, fan speed |
+| Air purifier | on/off, fan mode, PM1, PM2.5, PM10, filter life, power, energy | on/off, fan mode |
+
+Each device shows only what its appliance reports: after the first full read,
+capabilities it does not report are removed. Pickers offer only the modes and
+fan levels the appliance has.
+
+Washers, dryers and dishwashers share Flow cards: a program started or
+finished, a program is running, child lock, and start, pause and stop.
+Starting and pausing need Smart Control switched on at the appliance;
+stopping does not. The refrigerator, air conditioner and air purifier have
+Flow cards for their own controls and for a fridge door opening.
+
+Not yet: oven, range, cooktop, microwave, dehumidifier, robot vacuum, TV,
+soundbar; appliances with several units behind one address (multi-split air
+conditioners, ovens with two cavities); discrete-setpoint fridges; swing and
+the many per-model extras LocalThings exposes.
 
 ## What is here
 

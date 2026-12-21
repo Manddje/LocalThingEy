@@ -15,6 +15,11 @@
     "cloud_unreachable": "Samsungs servers waren niet bereikbaar voor de eenmalige code. Controleer de internetverbinding van Homey.",
     "not_connected": "Het apparaat is niet verbonden.",
     "remote_control_off": "Bediening op afstand staat uit op het apparaat. Zet Smart Control aan en probeer het opnieuw.",
-    "refused": "Het apparaat weigerde de opdracht (__code__)."
+    "refused": "Het apparaat weigerde de opdracht (__code__).",
+    "unsupported": "Dit apparaat ondersteunt dat niet."
+  },
+  "zones": {
+    "fridge": "Koelkast",
+    "freezer": "Vriezer"
   }
 }

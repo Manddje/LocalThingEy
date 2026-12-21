@@ -1,5 +1,7 @@
 import Homey from 'homey';
 
+import { cycleActive } from './lib/devices/cycle';
+import type { CycleDevice } from './lib/homey/cycle-device';
 import { ClientCredential, fetchSamsungUuid, mintSelfSignedCredential } from './lib/protocol';
 
 const CREDENTIAL_KEY = 'credential';
@@ -8,7 +10,26 @@ class LocalThingsApp extends Homey.App {
   private minting: Promise<ClientCredential> | undefined;
 
   override async onInit(): Promise<void> {
+    this.registerCycleCards();
     this.log('LocalThings started');
+  }
+
+  /** Flow cards shared by washers, dryers and dishwashers. */
+  private registerCycleCards(): void {
+    const { flow } = this.homey;
+    type Args = { device: CycleDevice };
+    flow.getActionCard('cycle_start').registerRunListener(({ device }: Args) => device.start());
+    flow.getActionCard('cycle_pause').registerRunListener(({ device }: Args) => device.pause());
+    flow.getActionCard('cycle_stop').registerRunListener(({ device }: Args) => device.stop());
+    flow
+      .getConditionCard('child_lock_is_on')
+      .registerRunListener(({ device }: Args) => device.getCapabilityValue('child_lock') === true);
+    flow.getConditionCard('cycle_is_running').registerRunListener(({ device }: Args) =>
+      cycleActive({
+        operational_state: device.getCapabilityValue('operational_state'),
+        job_state: device.getCapabilityValue('job_state'),
+      }),
+    );
   }
 
   /**

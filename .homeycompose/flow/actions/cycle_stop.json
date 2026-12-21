@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "Stop the program",
+    "nl": "Stop het programma"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=washer|dryer|dishwasher"
+    }
+  ]
+}

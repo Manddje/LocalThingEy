@@ -34,8 +34,11 @@ export interface ConnectionOptions {
 export type Resources = Record<string, unknown>;
 
 export interface ApplianceConnection {
-  /** Resources changed. `resources` is the whole current state. */
-  on(event: 'update', listener: (resources: Resources) => void): this;
+  /**
+   * Resources changed. `resources` is the whole current state; `full` says
+   * it comes from a read of every resource rather than one push.
+   */
+  on(event: 'update', listener: (resources: Resources, full: boolean) => void): this;
   on(event: 'available', listener: () => void): this;
   on(event: 'unavailable', listener: (reason: string) => void): this;
 }
@@ -87,7 +90,7 @@ export class ApplianceConnection extends EventEmitter {
     if (!client) throw new Error('The appliance is not connected');
     await this.serial(() => client.write(href, body).then(() => undefined));
     this.merge(href, body);
-    this.emit('update', this.resources);
+    this.emit('update', this.resources, false);
   }
 
   // -- lifecycle ----------------------------------------------------------
@@ -140,7 +143,7 @@ export class ApplianceConnection extends EventEmitter {
       client.onChange = (change) => {
         if (this.client !== client || !change.value || typeof change.value !== 'object') return;
         this.merge(change.href, change.value as Record<string, unknown>);
-        this.emit('update', this.resources);
+        this.emit('update', this.resources, false);
       };
       client.session.on('close', (error) => {
         if (this.client !== client || this.stopped) return;
@@ -150,7 +153,7 @@ export class ApplianceConnection extends EventEmitter {
       for (const href of options.observeHrefs) {
         if (href in batch) await client.observe(href);
       }
-      this.emit('update', this.resources);
+      this.emit('update', this.resources, true);
     } catch (error) {
       await client.close().catch(() => undefined);
       throw error;
@@ -165,7 +168,7 @@ export class ApplianceConnection extends EventEmitter {
     // A short answer never removes a resource: one read cannot tell a lost
     // resource from an incomplete reply.
     for (const [href, rep] of Object.entries(batch)) this.resources = { ...this.resources, [href]: rep };
-    this.emit('update', this.resources);
+    this.emit('update', this.resources, true);
   }
 
   private async drop(): Promise<void> {

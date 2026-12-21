@@ -1,0 +1,65 @@
+{
+  "title": {
+    "en": "Turn rapid cooling or freezing on or off",
+    "nl": "Zet snelkoelen of snelvriezen aan of uit"
+  },
+  "titleFormatted": {
+    "en": "Turn rapid mode in the [[zone]] [[state]]",
+    "nl": "Zet de snelstand in de [[zone]] [[state]]"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=fridge"
+    },
+    {
+      "type": "dropdown",
+      "name": "zone",
+      "title": {
+        "en": "Compartment",
+        "nl": "Vak"
+      },
+      "values": [
+        {
+          "id": "fridge",
+          "title": {
+            "en": "Fridge",
+            "nl": "Koelkast"
+          }
+        },
+        {
+          "id": "freezer",
+          "title": {
+            "en": "Freezer",
+            "nl": "Vriezer"
+          }
+        }
+      ]
+    },
+    {
+      "type": "dropdown",
+      "name": "state",
+      "title": {
+        "en": "On or off",
+        "nl": "Aan of uit"
+      },
+      "values": [
+        {
+          "id": "on",
+          "title": {
+            "en": "on",
+            "nl": "aan"
+          }
+        },
+        {
+          "id": "off",
+          "title": {
+            "en": "off",
+            "nl": "uit"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "type": "boolean",
+  "title": {
+    "en": "Rapid cooling",
+    "nl": "Snelkoelen"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "toggle",
+  "uiQuickAction": false,
+  "icon": "/assets/capabilities/snowflake.svg",
+  "insights": true,
+  "insightsTitleTrue": {
+    "en": "Rapid cooling on",
+    "nl": "Snelkoelen aan"
+  },
+  "insightsTitleFalse": {
+    "en": "Rapid cooling off",
+    "nl": "Snelkoelen uit"
+  }
+}

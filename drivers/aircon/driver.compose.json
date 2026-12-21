@@ -1,0 +1,35 @@
+{
+  "$extends": [
+    "appliance_readonly"
+  ],
+  "name": {
+    "en": "Air conditioner",
+    "nl": "Airco"
+  },
+  "class": "airconditioning",
+  "capabilities": [
+    "onoff",
+    "ac_mode",
+    "target_temperature",
+    "measure_temperature",
+    "measure_humidity",
+    "ac_fan_speed",
+    "measure_power",
+    "meter_power"
+  ],
+  "capabilitiesOptions": {
+    "onoff": {
+      "setable": true,
+      "uiQuickAction": true,
+      "title": {
+        "en": "Turned on",
+        "nl": "Aan"
+      }
+    },
+    "target_temperature": {
+      "min": 16,
+      "max": 30,
+      "step": 1
+    }
+  }
+}

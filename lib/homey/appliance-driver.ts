@@ -4,12 +4,12 @@ import Homey from 'homey';
 
 import type { LocalThingsApp } from '../../app';
 import { NoApplianceError, probe } from '../appliance/pairing';
+import { ApplianceType } from '../devices/common';
 import { ClientCredential } from '../protocol';
 
 /** Pairing by IP address, shared by every appliance type. */
 export abstract class ApplianceDriver extends Homey.Driver {
-  /** The OCF device type this driver handles, e.g. `oic.d.washer`. */
-  protected abstract readonly deviceType: string;
+  protected abstract readonly type: ApplianceType;
 
   override async onPair(session: Parameters<Homey.Driver['onPair']>[0]): Promise<void> {
     session.setHandler('probe', async ({ host }: { host: string }) => this.probe(String(host ?? '').trim()));
@@ -35,7 +35,7 @@ export abstract class ApplianceDriver extends Homey.Driver {
       if (error instanceof NoApplianceError) throw new Error(this.homey.__('errors.no_appliance'));
       throw error;
     }
-    if (!identity.types.includes(this.deviceType)) {
+    if (!identity.types.includes(this.type.deviceType)) {
       const actual = identity.types.filter((type) => type.startsWith('oic.d.')).join(', ') || '?';
       throw new Error(
         this.homey.__('errors.wrong_type', { expected: this.homey.__(this.manifest.name), actual }),

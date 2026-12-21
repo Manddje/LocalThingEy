@@ -1,0 +1,41 @@
+{
+  "title": {
+    "en": "A door !{{is|is not}} open",
+    "nl": "Een deur !{{staat|staat niet}} open"
+  },
+  "titleFormatted": {
+    "en": "The [[zone]] door !{{is|is not}} open",
+    "nl": "De deur van de [[zone]] !{{staat|staat niet}} open"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=fridge"
+    },
+    {
+      "type": "dropdown",
+      "name": "zone",
+      "title": {
+        "en": "Compartment",
+        "nl": "Vak"
+      },
+      "values": [
+        {
+          "id": "fridge",
+          "title": {
+            "en": "Fridge",
+            "nl": "Koelkast"
+          }
+        },
+        {
+          "id": "freezer",
+          "title": {
+            "en": "Freezer",
+            "nl": "Vriezer"
+          }
+        }
+      ]
+    }
+  ]
+}

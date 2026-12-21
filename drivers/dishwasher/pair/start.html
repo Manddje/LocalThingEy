@@ -1,0 +1,57 @@
+<style>
+  .lt-field { margin: 1em 0; }
+  .lt-field input { width: 100%; box-sizing: border-box; }
+  .lt-note { opacity: 0.7; font-size: 0.9em; }
+  .lt-error { color: var(--homey-color-danger, #d00); margin-top: 1em; }
+</style>
+
+<header class="homey-header">
+  <h1 class="homey-title" data-i18n="pair.title"></h1>
+  <p class="homey-subtitle" data-i18n="pair.intro"></p>
+</header>
+
+<form class="homey-form" id="lt-form">
+  <div class="homey-form-group lt-field">
+    <label class="homey-form-label" for="lt-host" data-i18n="pair.host"></label>
+    <input class="homey-form-input" id="lt-host" type="text" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off" />
+  </div>
+  <p class="lt-note" data-i18n="pair.first_time"></p>
+  <button class="homey-button-primary-full" id="lt-connect" type="submit" data-i18n="pair.connect"></button>
+  <p class="lt-note" id="lt-status" hidden data-i18n="pair.connecting"></p>
+  <p class="lt-error" id="lt-error" hidden></p>
+</form>
+
+<script type="application/javascript">
+  (function () {
+    var form = document.getElementById('lt-form');
+    var button = document.getElementById('lt-connect');
+    var status = document.getElementById('lt-status');
+    var error = document.getElementById('lt-error');
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var host = document.getElementById('lt-host').value.trim();
+      error.hidden = true;
+      status.hidden = false;
+      button.classList.add('is-loading');
+      button.disabled = true;
+
+      Homey.emit('probe', { host: host })
+        .then(function (device) {
+          return Homey.createDevice(device);
+        })
+        .then(function () {
+          Homey.done();
+        })
+        .catch(function (err) {
+          error.textContent = (err && err.message) || String(err);
+          error.hidden = false;
+        })
+        .then(function () {
+          status.hidden = true;
+          button.classList.remove('is-loading');
+          button.disabled = false;
+        });
+    });
+  })();
+</script>

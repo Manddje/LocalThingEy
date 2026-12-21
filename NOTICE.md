@@ -7,7 +7,9 @@ only to identify the hardware and protocols this software works with.
 
 The protocol layer in `lib/protocol/` is a TypeScript port of parts of two
 MIT-licensed projects, whose notices are reproduced below as that licence
-requires.
+requires. The appliance mappings in `lib/devices/`, the course names in
+`lib/devices/courses.ts` and the resource dumps in `test/fixtures/localthings/`
+come from LocalThings.
 
 ## SmartThings-Local
 
@@ -19,7 +21,8 @@ Copyright (c) 2026 Jack Nagy
 ## LocalThings
 
 <https://github.com/mbillow/localthings>, the source of the credential
-minting and the source-port scheme.
+minting, the source-port scheme, the field meanings and write channels per
+appliance type, the course names and the test dumps.
 
 Copyright (c) 2026 Marc Billow
 
