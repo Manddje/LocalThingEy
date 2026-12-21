@@ -13,7 +13,7 @@
     "connecting": "Connecting to the appliance. This can take up to a minute.",
     "first_time": "The first time, the app reads a public identifier from Samsung's servers. No account is used.",
     "psk_title": "Pre-shared key (advanced)",
-    "psk_intro": "Only for appliances that do not accept the app's certificate, such as TVs and soundbars. The key is not in the SmartThings app; see the README for how to get one. It is stored on Homey for this appliance only.",
+    "psk_intro": "Only for appliances that do not accept the app's certificate, such as TVs and soundbars. The key is not in the SmartThings app; the app's GitHub page, linked from its page in the Homey App Store, explains how to get one. It is stored on Homey for this appliance only.",
     "psk_identity": "PSK identity (UUID)",
     "psk_key": "PSK key (32 or 64 hexadecimal characters)",
     "psk_only": "This appliance only accepts a pre-shared key. Enter it below and connect again.",
@@ -25,7 +25,7 @@
     "token_waiting": "Waiting for the appliance. Switch on Remote Control at the appliance now.",
     "token_received": "Token received. Connecting…",
     "token": "Device token",
-    "token_manual": "Already have a token, for example from the token script in the README? Paste it here and press Connect."
+    "token_manual": "Already have a token, for example from the token script on the app's GitHub page? Paste it here and press Connect."
   },
   "errors": {
     "invalid_host": "Enter a valid IP address.",
@@ -43,11 +43,11 @@
     "control_refused": "The device refused the command.",
     "no_mac": "The TV is off and its MAC address is not known yet. Turn it on once with its remote while the app is connected, or fill in the MAC address in the device settings.",
     "wake_failed": "Could not send the Wake-on-LAN packet.",
-    "token_timeout": "No token arrived. Switch Remote Control at the appliance off and on while Homey waits, and try again. If it keeps failing, get the token with the script in the README.",
-    "token_port": "Homey could not open port 8889 to receive the token. Get the token with the script in the README and paste it.",
+    "token_timeout": "No token arrived. Switch Remote Control at the appliance off and on while Homey waits, and try again. If it keeps failing, get the token on a computer with the script from the app's GitHub page, linked from its page in the Homey App Store.",
+    "token_port": "Homey could not open port 8889 to receive the token. Get the token on a computer with the script from the app's GitHub page, linked from its page in the Homey App Store, and paste it.",
     "token_certificate": "The appliance did not accept the app's certificate when sending the token.",
     "token_rejected": "The appliance no longer accepts its device token. Remove the device and add it again to get a new token.",
-    "psk_key_missing": "Enter the PSK key. Without it this appliance cannot be added: the key is not in the SmartThings app, and the README says how owners have read it so far."
+    "psk_key_missing": "Enter the PSK key. Without it this appliance cannot be added: the key is not in the SmartThings app, and the app's GitHub page, linked from its page in the Homey App Store, says how owners have read it so far."
   },
   "zones": {
     "fridge": "Fridge",

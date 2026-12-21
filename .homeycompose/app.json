@@ -22,7 +22,7 @@
     "xlarge": "/assets/images/xlarge.png"
   },
   "author": { "name": "Manddje" },
-  "source": "https://github.com/Manddje/LocalThings-for-Homey",
-  "bugs": { "url": "https://github.com/Manddje/LocalThings-for-Homey/issues" },
-  "support": "https://github.com/Manddje/LocalThings-for-Homey/issues"
+  "source": "https://github.com/Manddje/OwnThings",
+  "bugs": { "url": "https://github.com/Manddje/OwnThings/issues" },
+  "support": "https://github.com/Manddje/OwnThings/issues"
 }

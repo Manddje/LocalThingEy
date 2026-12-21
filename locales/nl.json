@@ -13,7 +13,7 @@
     "connecting": "Er wordt verbinding gemaakt met het apparaat. Dit kan tot een minuut duren.",
     "first_time": "De eerste keer leest de app een openbare code van Samsungs servers. Er wordt geen account gebruikt.",
     "psk_title": "Pre-shared key (geavanceerd)",
-    "psk_intro": "Alleen voor apparaten die het certificaat van de app niet accepteren, zoals tv's en soundbars. De sleutel staat niet in de SmartThings-app; in de README staat hoe je er een krijgt. Hij wordt alleen voor dit apparaat op Homey bewaard.",
+    "psk_intro": "Alleen voor apparaten die het certificaat van de app niet accepteren, zoals tv's en soundbars. De sleutel staat niet in de SmartThings-app; op de GitHub-pagina van de app, te vinden via de app-pagina in de Homey App Store, staat hoe je er een krijgt. Hij wordt alleen voor dit apparaat op Homey bewaard.",
     "psk_identity": "PSK-identiteit (UUID)",
     "psk_key": "PSK-sleutel (32 of 64 hexadecimale tekens)",
     "psk_only": "Dit apparaat accepteert alleen een pre-shared key. Vul die hieronder in en maak opnieuw verbinding.",
@@ -25,7 +25,7 @@
     "token_waiting": "Wachten op het apparaat. Zet nu Remote Control aan op het apparaat.",
     "token_received": "Token ontvangen. Verbinden…",
     "token": "Apparaattoken",
-    "token_manual": "Heb je al een token, bijvoorbeeld van het tokenscript uit de README? Plak het hier en druk op Verbinden."
+    "token_manual": "Heb je al een token, bijvoorbeeld van het tokenscript op de GitHub-pagina van de app? Plak het hier en druk op Verbinden."
   },
   "errors": {
     "invalid_host": "Vul een geldig IP-adres in.",
@@ -43,11 +43,11 @@
     "control_refused": "Het apparaat weigerde de opdracht.",
     "no_mac": "De tv staat uit en zijn MAC-adres is nog niet bekend. Zet hem een keer aan met de afstandsbediening terwijl de app verbonden is, of vul het MAC-adres in bij de apparaatinstellingen.",
     "wake_failed": "Het Wake-on-LAN-pakket kon niet worden verstuurd.",
-    "token_timeout": "Er kwam geen token binnen. Zet Remote Control op het apparaat uit en weer aan terwijl Homey wacht, en probeer het opnieuw. Lukt het niet, haal het token dan op met het script uit de README.",
-    "token_port": "Homey kon poort 8889 niet openen om het token te ontvangen. Haal het token op met het script uit de README en plak het hier.",
+    "token_timeout": "Er kwam geen token binnen. Zet Remote Control op het apparaat uit en weer aan terwijl Homey wacht, en probeer het opnieuw. Lukt het niet, haal het token dan op een computer op met het script van de GitHub-pagina van de app, te vinden via de app-pagina in de Homey App Store.",
+    "token_port": "Homey kon poort 8889 niet openen om het token te ontvangen. Haal het token op een computer op met het script van de GitHub-pagina van de app, te vinden via de app-pagina in de Homey App Store, en plak het hier.",
     "token_certificate": "Het apparaat accepteerde het certificaat van de app niet bij het versturen van het token.",
     "token_rejected": "Het apparaat accepteert zijn apparaattoken niet meer. Verwijder het apparaat en voeg het opnieuw toe voor een nieuw token.",
-    "psk_key_missing": "Vul de PSK-sleutel in. Zonder sleutel kan dit apparaat niet worden toegevoegd: de sleutel staat niet in de SmartThings-app, en in de README staat hoe eigenaars hem tot nu toe hebben uitgelezen."
+    "psk_key_missing": "Vul de PSK-sleutel in. Zonder sleutel kan dit apparaat niet worden toegevoegd: de sleutel staat niet in de SmartThings-app, en op de GitHub-pagina van de app, te vinden via de app-pagina in de Homey App Store, staat hoe eigenaars hem tot nu toe hebben uitgelezen."
   },
   "zones": {
     "fridge": "Koelkast",
