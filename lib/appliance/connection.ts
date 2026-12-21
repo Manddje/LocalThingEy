@@ -10,7 +10,7 @@
  */
 import { EventEmitter } from 'node:events';
 
-import { ClientCredential, OcfClient } from '../protocol';
+import { ApplianceCredential, OcfClient } from '../protocol';
 import { connect, readIdentity } from './pairing';
 
 const POLL_INTERVAL_MS = 30000;
@@ -21,7 +21,7 @@ export interface ConnectionOptions {
   host: string;
   port: number;
   mfl: boolean;
-  credential: ClientCredential;
+  credential: ApplianceCredential;
   /** The appliance expected at this address. Another one is refused. */
   deviceId: string;
   /** Hosts of appliances added earlier, for the source-port scheme. */

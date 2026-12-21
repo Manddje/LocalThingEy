@@ -5,7 +5,7 @@ import Homey from 'homey';
 import type { LocalThingsApp } from '../../app';
 import { ApplianceConnection, Resources } from '../appliance/connection';
 import { ApplianceType, Values, remoteControlEnabled } from '../devices/common';
-import { OcfResponseError, formatCode } from '../protocol';
+import { OcfResponseError, PskSecret, formatCode } from '../protocol';
 
 export type { Values };
 
@@ -166,6 +166,12 @@ export abstract class ApplianceDevice extends Homey.Device {
     this.listen();
   }
 
+  /** This appliance's own pre-shared key, when it was added with one. */
+  private credential(): PskSecret | undefined {
+    const psk = this.getStoreValue('psk') as PskSecret | null | undefined;
+    return psk && typeof psk.pskKey === 'string' ? psk : undefined;
+  }
+
   private async connect(): Promise<void> {
     const app = this.homey.app as unknown as LocalThingsApp;
     const host = String(this.getSetting('host') ?? '');
@@ -174,7 +180,7 @@ export abstract class ApplianceDevice extends Homey.Device {
       host,
       port: Number(this.getStoreValue('port')),
       mfl: Boolean(this.getSetting('mfl')),
-      credential: await app.getCredential(),
+      credential: this.credential() ?? (await app.getCredential()),
       deviceId: this.getData().id,
       earlierHosts: app.hostsAddedBefore(addedAt),
       observeHrefs: this.type.observeHrefs,

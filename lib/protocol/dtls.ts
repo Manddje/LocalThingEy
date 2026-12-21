@@ -1,6 +1,8 @@
 /**
- * DTLS 1.2 client for TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 with a client
- * certificate: the one profile Samsung's OCF appliances speak.
+ * DTLS 1.2 client for the two profiles Samsung's OCF appliances speak:
+ * TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256 with a client certificate, and
+ * TLS_ECDHE_PSK_WITH_AES_128_CBC_SHA256 with a pre-shared key (TVs,
+ * soundbars and appliances that refuse a self-signed certificate).
  *
  * Node.js has no DTLS, so this is a port of the pure-Python engine in
  * smartthings-local (`_dtls_base` and `_dtls_cert`, MIT). That engine's wire
@@ -54,7 +56,8 @@ const HT_FINISHED = 20;
 
 const VERSION = Buffer.from([0xfe, 0xfd]);
 const VERSION_1_0 = Buffer.from([0xfe, 0xff]);
-const SUITE = 0xc02b;
+const SUITE_CERTIFICATE = 0xc02b;
+const SUITE_PSK = 0xc037;
 const NAMED_CURVE_SECP256R1 = 0x0017;
 const ECCURVETYPE_NAMED = 3;
 
@@ -80,6 +83,10 @@ const GCM_KEY_LEN = 16;
 const GCM_SALT_LEN = 4;
 const GCM_EXPLICIT_LEN = 8;
 const GCM_TAG_LEN = 16;
+
+const CBC_MAC_LEN = 32;
+const CBC_KEY_LEN = 16;
+const CBC_BLOCK = 16;
 
 // (hash, signature) pairs from RFC 5246 7.4.1.4.1, in the order measured to
 // work: RSA+SHA256, ECDSA+SHA256, RSA+SHA1, ECDSA+SHA1.
@@ -185,7 +192,7 @@ class ReplayWindow {
 }
 
 /** AES-128-GCM records, RFC 5288 with DTLS 1.2 sequence numbering. */
-class GcmTransform {
+class GcmTransform implements Transform {
   private readonly encKey: Buffer;
   private readonly decKey: Buffer;
   private readonly encSalt: Buffer;
@@ -247,11 +254,94 @@ class GcmTransform {
   }
 }
 
+interface Transform {
+  protect(epoch: number, seq: number, contentType: number, payload: Buffer): Buffer;
+  unprotect(epoch: number, seq: number, contentType: number, fragment: Buffer): Buffer | undefined;
+}
+
+/**
+ * AES-128-CBC with HMAC-SHA256, MAC-then-encrypt and an explicit IV: the
+ * PSK suite's records. The firmware's Mbed TLS is built without
+ * encrypt-then-MAC and extended master secret, so neither is offered.
+ */
+class CbcTransform implements Transform {
+  private readonly macEnc: Buffer;
+  private readonly macDec: Buffer;
+  private readonly encKey: Buffer;
+  private readonly decKey: Buffer;
+
+  constructor(keyBlock: Buffer) {
+    // Client MAC, server MAC, client key, server key.
+    this.macEnc = keyBlock.subarray(0, CBC_MAC_LEN);
+    this.macDec = keyBlock.subarray(CBC_MAC_LEN, CBC_MAC_LEN * 2);
+    this.encKey = keyBlock.subarray(CBC_MAC_LEN * 2, CBC_MAC_LEN * 2 + CBC_KEY_LEN);
+    this.decKey = keyBlock.subarray(CBC_MAC_LEN * 2 + CBC_KEY_LEN, CBC_MAC_LEN * 2 + CBC_KEY_LEN * 2);
+  }
+
+  private static mac(key: Buffer, epoch: number, seq: number, contentType: number, payload: Buffer): Buffer {
+    const header = Buffer.alloc(13);
+    header.writeUInt16BE(epoch, 0);
+    header.writeUIntBE(seq, 2, 6);
+    header[8] = contentType;
+    header.writeUInt16BE(0xfefd, 9);
+    header.writeUInt16BE(payload.length, 11);
+    return createHmac('sha256', key).update(header).update(payload).digest();
+  }
+
+  protect(epoch: number, seq: number, contentType: number, payload: Buffer): Buffer {
+    const content = Buffer.concat([payload, CbcTransform.mac(this.macEnc, epoch, seq, contentType, payload)]);
+    const pad = (CBC_BLOCK - ((content.length + 1) % CBC_BLOCK)) % CBC_BLOCK;
+    const block = Buffer.concat([content, Buffer.alloc(pad + 1, pad)]);
+    const iv = randomBytes(CBC_BLOCK);
+    const cipher = createCipheriv('aes-128-cbc', this.encKey, iv).setAutoPadding(false);
+    return Buffer.concat([iv, cipher.update(block), cipher.final()]);
+  }
+
+  /**
+   * The plaintext, or undefined when the record is not authentic. Padding
+   * and MAC failures are folded into one flag so neither returns earlier.
+   * Node gives no constant-time guarantee end to end; on a LAN with a
+   * pre-shared key that is stated rather than engineered away.
+   */
+  unprotect(epoch: number, seq: number, contentType: number, fragment: Buffer): Buffer | undefined {
+    if (fragment.length < CBC_BLOCK * 2 || (fragment.length - CBC_BLOCK) % CBC_BLOCK !== 0) return undefined;
+    const decipher = createDecipheriv('aes-128-cbc', this.decKey, fragment.subarray(0, CBC_BLOCK)).setAutoPadding(false);
+    const plain = Buffer.concat([decipher.update(fragment.subarray(CBC_BLOCK)), decipher.final()]);
+    let pad = plain[plain.length - 1];
+    let bad = 0;
+    if (pad + 1 + CBC_MAC_LEN > plain.length) {
+      bad = 1;
+      pad = 0;
+    }
+    const scan = Math.min(plain.length, 256);
+    for (let index = 0; index < scan; index += 1) {
+      const within = index <= pad ? 1 : 0;
+      bad |= (plain[plain.length - 1 - index] ^ pad) & -within;
+    }
+    const content = plain.subarray(0, plain.length - pad - 1);
+    const payload = content.subarray(0, content.length - CBC_MAC_LEN);
+    const mac = content.subarray(content.length - CBC_MAC_LEN);
+    const expected = CbcTransform.mac(this.macDec, epoch, seq, contentType, payload);
+    if (mac.length !== expected.length || !timingSafeEqual(mac, expected)) bad = 1;
+    return bad ? undefined : Buffer.from(payload);
+  }
+}
+
+/** A pre-shared key and the identity it is known by. */
+export interface PskCredential {
+  /** For an OwnerPSK, the 16 bytes of the owner UUID. */
+  identity: Buffer;
+  /** 16 or 32 bytes. */
+  key: Buffer;
+}
+
 export interface DtlsClientOptions {
-  /** The client certificate first, then any intermediates, DER-encoded. */
-  chainDer: Buffer[];
+  /** The client certificate first, then any intermediates, DER-encoded. Not with `psk`. */
+  chainDer?: Buffer[];
   /** The private key matching the client certificate. RSA or P-256. */
-  privateKey: KeyObject;
+  privateKey?: KeyObject;
+  /** Authenticate with a pre-shared key instead of a certificate. */
+  psk?: PskCredential;
   /** Path MTU the handshake is fragmented to when no length is negotiated. */
   mtu?: number;
   /** Offer `max_fragment_length`. Leave unset for a plain handshake. */
@@ -273,7 +363,9 @@ interface Reassembly {
 
 export class DtlsClient {
   private readonly chainDer: Buffer[];
-  private readonly privateKey: KeyObject;
+  private readonly privateKey: KeyObject | undefined;
+  private readonly psk: PskCredential | undefined;
+  private readonly suite: number;
   private readonly mtu: number;
   private readonly mfl: MaxFragmentLength | undefined;
   private readonly verifyPeerChain: ((chainDer: Buffer[]) => void) | undefined;
@@ -286,7 +378,7 @@ export class DtlsClient {
   private sendSeq = 0;
   private nextMsgSeq = 0;
   private recvWindow = new ReplayWindow();
-  private transform: GcmTransform | undefined;
+  private transform: Transform | undefined;
   private readActive = false;
 
   private clientRandom: Buffer = Buffer.alloc(0);
@@ -313,8 +405,17 @@ export class DtlsClient {
   private mflAgreed = false;
 
   constructor(options: DtlsClientOptions) {
-    if (options.chainDer.length === 0 || options.chainDer.length > MAX_CHAIN_CERTS) {
-      throw new RangeError(`chainDer must hold 1 to ${MAX_CHAIN_CERTS} certificates`);
+    if (options.psk) {
+      if (options.chainDer || options.privateKey) throw new RangeError('give a certificate or a psk, not both');
+      const { identity, key } = options.psk;
+      if (identity.length < 1 || identity.length > 0xffff) throw new RangeError('psk identity must be 1 to 65535 bytes');
+      if (key.length !== 16 && key.length !== 32) throw new RangeError('psk key must be 16 or 32 bytes');
+    } else {
+      const chain = options.chainDer ?? [];
+      if (chain.length === 0 || chain.length > MAX_CHAIN_CERTS) {
+        throw new RangeError(`chainDer must hold 1 to ${MAX_CHAIN_CERTS} certificates`);
+      }
+      if (!options.privateKey) throw new RangeError('a certificate needs its privateKey');
     }
     const mtu = options.mtu ?? 1200;
     if (!Number.isInteger(mtu) || mtu < 256 || mtu > 65535) {
@@ -323,8 +424,10 @@ export class DtlsClient {
     if (options.maxFragmentLength !== undefined && !(options.maxFragmentLength in MFL_CODES)) {
       throw new RangeError('maxFragmentLength must be 512, 1024, 2048 or 4096');
     }
-    this.chainDer = options.chainDer;
+    this.chainDer = options.chainDer ?? [];
     this.privateKey = options.privateKey;
+    this.psk = options.psk;
+    this.suite = options.psk ? SUITE_PSK : SUITE_CERTIFICATE;
     this.mtu = mtu;
     this.mfl = options.maxFragmentLength;
     this.verifyPeerChain = options.verifyPeerChain;
@@ -435,7 +538,8 @@ export class DtlsClient {
       uint16(offer.length),
       offer,
     ]);
-    const extensions = [groups, pointFormats, sigAlgs];
+    // A PSK key exchange carries no signature, so no algorithms are offered.
+    const extensions = this.psk ? [groups, pointFormats] : [groups, pointFormats, sigAlgs];
     if (this.mfl !== undefined) {
       extensions.push(Buffer.from([0x00, 0x01, 0x00, 0x01, MFL_CODES[this.mfl]]));
     }
@@ -447,7 +551,7 @@ export class DtlsClient {
       Buffer.from([cookie.length]),
       cookie,
       uint16(2),
-      uint16(SUITE),
+      uint16(this.suite),
       Buffer.from([1, 0]), // null compression
       uint16(extensionBlock.length),
       extensionBlock,
@@ -747,7 +851,7 @@ export class DtlsClient {
     offset += 1 + body[offset];
     if (offset + 3 > body.length) return this.abandon('malformed ServerHello');
     const suite = body.readUInt16BE(offset);
-    if (suite !== SUITE) {
+    if (suite !== this.suite) {
       return this.abandon(`server selected unexpected ciphersuite 0x${suite.toString(16)}`);
     }
     if (body[offset + 2] !== 0) return this.abandon('server selected a compression method');
@@ -769,6 +873,7 @@ export class DtlsClient {
 
   private handleCertificate(body: Buffer): void {
     if (this.state !== 'got_server_hello') return;
+    if (this.psk) return this.abandon('server sent a certificate in a PSK handshake');
     if (this.peerChain.length > 0) return this.abandon('server sent more than one Certificate');
     const chain = parseCertificateList(body);
     if (!chain) return this.abandon('malformed Certificate message');
@@ -790,6 +895,7 @@ export class DtlsClient {
    */
   private handleServerKeyExchange(body: Buffer): void {
     if (this.state !== 'got_server_hello') return;
+    if (this.psk) return this.handlePskServerKeyExchange(body);
     if (!this.peerPublicKey) return this.abandon('ServerKeyExchange arrived before the certificate');
     if (body.length < 4) return this.abandon('short ServerKeyExchange');
     if (body[0] !== ECCURVETYPE_NAMED) return this.abandon('server offered a non-named curve');
@@ -819,14 +925,48 @@ export class DtlsClient {
     if (!verifySignature(this.peerPublicKey, hashId, sigId, signature, signed)) {
       return this.abandon('ServerKeyExchange signature did not verify');
     }
+    if (!this.agree(point)) return;
+    this.premaster = this.sharedSecret;
+    this.state = 'got_server_params';
+  }
+
+  private sharedSecret: Buffer = Buffer.alloc(0);
+
+  /** Generate our key share and the shared secret with the server's point. */
+  private agree(point: Buffer): boolean {
     const ecdh = createECDH('prime256v1');
     this.ecdhPublic = ecdh.generateKeys();
     try {
       // Refuses a point that is malformed or not on the curve.
-      this.premaster = ecdh.computeSecret(point);
+      this.sharedSecret = ecdh.computeSecret(point);
+      return true;
     } catch {
-      return this.abandon('server ECDH point is not on secp256r1');
+      this.abandon('server ECDH point is not on secp256r1');
+      return false;
     }
+  }
+
+  /**
+   * An ECDHE-PSK ServerKeyExchange: the identity hint, then the curve and
+   * point, and no signature (RFC 5489). The premaster is the ECDH secret
+   * and the key, each with a length prefix.
+   */
+  private handlePskServerKeyExchange(body: Buffer): void {
+    const psk = this.psk as PskCredential;
+    if (body.length < 2) return this.abandon('short ServerKeyExchange');
+    const offset = 2 + body.readUInt16BE(0);
+    if (offset + 4 > body.length) return this.abandon('malformed ServerKeyExchange');
+    if (body[offset] !== ECCURVETYPE_NAMED) return this.abandon('server offered a non-named curve');
+    const curve = body.readUInt16BE(offset + 1);
+    if (curve !== NAMED_CURVE_SECP256R1) {
+      return this.abandon(`server offered unexpected curve 0x${curve.toString(16)}`);
+    }
+    const pointLength = body[offset + 3];
+    const point = body.subarray(offset + 4, offset + 4 + pointLength);
+    if (point.length !== pointLength || pointLength === 0) return this.abandon('malformed server ECDH point');
+    if (!this.agree(point)) return;
+    const shared = this.sharedSecret;
+    this.premaster = Buffer.concat([uint16(shared.length), shared, uint16(psk.key.length), psk.key]);
     this.state = 'got_server_params';
   }
 
@@ -840,6 +980,7 @@ export class DtlsClient {
 
   /** Certificate, ClientKeyExchange, CertificateVerify, CCS, Finished. */
   private sendClientFlight(): void {
+    if (this.psk) return this.sendPskClientFlight(this.psk);
     if (this.verifyPeerChain) {
       if (this.peerChain.length === 0) return this.abandon('peer presented no certificate to verify');
       try {
@@ -869,24 +1010,39 @@ export class DtlsClient {
       // CertificateVerify signs every handshake message so far, this one
       // excluded.
       const [hashId, sigId] = signatureAlgorithm;
-      const signature = cryptoSign(HASHES[hashId], Buffer.concat(this.transcript), this.privateKey);
+      const signature = cryptoSign(HASHES[hashId], Buffer.concat(this.transcript), this.privateKey as KeyObject);
       this.emitHandshake(
         HT_CERTIFICATE_VERIFY,
         Buffer.concat([Buffer.from([hashId, sigId]), uint16(signature.length), signature]),
       );
     }
 
+    this.finishFlight(GCM_KEY_LEN * 2 + GCM_SALT_LEN * 2, (keyBlock) => new GcmTransform(keyBlock));
+  }
+
+  /** ClientKeyExchange (identity, then our point), CCS, Finished. */
+  private sendPskClientFlight(psk: PskCredential): void {
+    this.startFlight();
+    this.emitHandshake(
+      HT_CLIENT_KEY_EXCHANGE,
+      Buffer.concat([uint16(psk.identity.length), psk.identity, Buffer.from([this.ecdhPublic.length]), this.ecdhPublic]),
+    );
+    this.finishFlight(CBC_MAC_LEN * 2 + CBC_KEY_LEN * 2, (keyBlock) => new CbcTransform(keyBlock));
+  }
+
+  /** Derive the keys, then send ChangeCipherSpec and Finished. */
+  private finishFlight(keyBlockLength: number, transform: (keyBlock: Buffer) => Transform): void {
     const randoms = Buffer.concat([this.clientRandom, this.serverRandom]);
     this.masterSecret = prf(this.premaster, 'master secret', randoms, 48);
     const keyBlock = prf(
       this.masterSecret,
       'key expansion',
       Buffer.concat([this.serverRandom, this.clientRandom]),
-      GCM_KEY_LEN * 2 + GCM_SALT_LEN * 2,
+      keyBlockLength,
     );
 
     this.emitRecord(CT_CHANGE_CIPHER_SPEC, Buffer.from([1]));
-    this.transform = new GcmTransform(keyBlock);
+    this.transform = transform(keyBlock);
     this.sendEpoch = 1;
     this.sendSeq = 0;
     this.emitHandshake(HT_FINISHED, this.finishedData('client finished'));
@@ -899,7 +1055,7 @@ export class DtlsClient {
 
   /** A signature algorithm both sides accept for our key. */
   private clientSignatureAlgorithm(): readonly [number, number] | undefined {
-    const kind = this.privateKey.asymmetricKeyType === 'ec' ? SIG_ECDSA : SIG_RSA;
+    const kind = this.privateKey?.asymmetricKeyType === 'ec' ? SIG_ECDSA : SIG_RSA;
     // An absent or empty list means the server stated no preference.
     const allowed = this.requestSigAlgs.length > 0 ? this.requestSigAlgs : SIGNATURE_OFFER;
     return SIGNATURE_OFFER.find(

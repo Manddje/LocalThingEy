@@ -5,7 +5,13 @@
     "host": "IP-adres",
     "connect": "Verbinden",
     "connecting": "Het apparaat wordt gezocht. Dit kan tot een minuut duren.",
-    "first_time": "De eerste keer leest de app een openbare code van Samsungs servers. Er wordt geen account gebruikt."
+    "first_time": "De eerste keer leest de app een openbare code van Samsungs servers. Er wordt geen account gebruikt.",
+    "psk_title": "Pre-shared key (geavanceerd)",
+    "psk_intro": "Alleen voor apparaten die het certificaat van de app niet accepteren, zoals tv's en soundbars. De sleutel staat niet in de SmartThings-app; in de README staat hoe je er een krijgt. Hij wordt alleen voor dit apparaat op Homey bewaard.",
+    "psk_identity": "PSK-identiteit (UUID)",
+    "psk_key": "PSK-sleutel (32 of 64 hexadecimale tekens)",
+    "psk_only": "Dit apparaat accepteert alleen een pre-shared key. Vul die hieronder in en maak opnieuw verbinding.",
+    "psk_maybe": "Het apparaat accepteerde het certificaat van de app op geen enkele poort. Controleer het adres en of er lokaal niets anders mee verbonden is. Heeft het apparaat een pre-shared key nodig, vul die dan hieronder in."
   },
   "errors": {
     "invalid_host": "Vul een geldig IP-adres in.",
@@ -16,7 +22,9 @@
     "not_connected": "Het apparaat is niet verbonden.",
     "remote_control_off": "Bediening op afstand staat uit op het apparaat. Zet Smart Control aan en probeer het opnieuw.",
     "refused": "Het apparaat weigerde de opdracht (__code__).",
-    "unsupported": "Dit apparaat ondersteunt dat niet."
+    "unsupported": "Dit apparaat ondersteunt dat niet.",
+    "invalid_psk": "Vul de identiteit in als UUID en de sleutel als 32 of 64 hexadecimale tekens.",
+    "psk_refused": "Het apparaat accepteerde deze pre-shared key niet. Controleer de identiteit en de sleutel."
   },
   "zones": {
     "fridge": "Koelkast",

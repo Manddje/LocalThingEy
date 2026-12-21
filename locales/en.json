@@ -5,7 +5,13 @@
     "host": "IP address",
     "connect": "Connect",
     "connecting": "Looking for the appliance. This can take up to a minute.",
-    "first_time": "The first time, the app reads a public identifier from Samsung's servers. No account is used."
+    "first_time": "The first time, the app reads a public identifier from Samsung's servers. No account is used.",
+    "psk_title": "Pre-shared key (advanced)",
+    "psk_intro": "Only for appliances that do not accept the app's certificate, such as TVs and soundbars. The key is not in the SmartThings app; see the README for how to get one. It is stored on Homey for this appliance only.",
+    "psk_identity": "PSK identity (UUID)",
+    "psk_key": "PSK key (32 or 64 hexadecimal characters)",
+    "psk_only": "This appliance only accepts a pre-shared key. Enter it below and connect again.",
+    "psk_maybe": "The appliance did not accept the app's certificate on any port. Check the address and that nothing else is connected to it locally. If the appliance needs a pre-shared key, enter it below."
   },
   "errors": {
     "invalid_host": "Enter a valid IP address.",
@@ -16,7 +22,9 @@
     "not_connected": "The appliance is not connected.",
     "remote_control_off": "Remote control is off at the appliance. Switch on Smart Control and try again.",
     "refused": "The appliance refused the command (__code__).",
-    "unsupported": "This appliance does not support that."
+    "unsupported": "This appliance does not support that.",
+    "invalid_psk": "Enter the identity as a UUID and the key as 32 or 64 hexadecimal characters.",
+    "psk_refused": "The appliance did not accept this pre-shared key. Check the identity and the key."
   },
   "zones": {
     "fridge": "Fridge",

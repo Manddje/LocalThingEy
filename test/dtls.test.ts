@@ -12,7 +12,7 @@ import { after, before, test } from 'node:test';
 
 import { DtlsChannel, DtlsChannelOptions } from '../lib/protocol/channel';
 import { loadCredential, mintSelfSignedCredential } from '../lib/protocol/credentials';
-import { prf } from '../lib/protocol/dtls';
+import { DtlsClient, prf } from '../lib/protocol/dtls';
 import { DtlsError } from '../lib/protocol/errors';
 
 const dir = mkdtempSync(join(tmpdir(), 'lt-dtls-'));
@@ -67,6 +67,27 @@ async function startServer(extra: string[] = []): Promise<Server> {
   child.stdout?.on('data', (chunk) => (output += chunk));
   child.stderr?.on('data', (chunk) => (output += chunk));
   await waitFor(() => output.includes('ACCEPT'), 'the server to listen');
+  return { port, process: child, output: () => output };
+}
+
+const PSK_IDENTITY = '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0';
+const PSK_KEY = '00112233445566778899aabbccddeeff';
+
+/** A server that only accepts the appliance PSK suite, with no certificate. */
+async function startPskServer(key = PSK_KEY, extra: string[] = []): Promise<Server> {
+  const port = nextPort++;
+  const child = spawn(
+    'openssl',
+    ['s_server', '-dtls1_2', '-4', '-accept', String(port), '-nocert',
+      '-psk', key, '-psk_identity', PSK_IDENTITY, '-psk_hint', 'appliance',
+      '-cipher', 'ECDHE-PSK-AES128-CBC-SHA256:@SECLEVEL=0', '-mtu', '1200', ...extra],
+    { stdio: ['pipe', 'pipe', 'pipe'] },
+  );
+  servers.push(child);
+  let output = '';
+  child.stdout?.on('data', (chunk) => (output += chunk));
+  child.stderr?.on('data', (chunk) => (output += chunk));
+  await waitFor(() => output.includes('ACCEPT'), 'the PSK server to listen');
   return { port, process: child, output: () => output };
 }
 
@@ -162,5 +183,53 @@ test('times out when nothing answers', async () => {
   await assert.rejects(
     DtlsChannel.open({ ...rsaClient, host: '127.0.0.1', port: nextPort++, handshakeTimeoutMs: 400 }),
     (error: Error) => error.name === 'HandshakeTimeoutError' || /ECONNREFUSED/.test(error.message),
+  );
+});
+
+test('completes an ECDHE-PSK handshake and exchanges data', async () => {
+  const server = await startPskServer();
+  const channel = await DtlsChannel.open({
+    psk: { identity: Buffer.from(PSK_IDENTITY), key: Buffer.from(PSK_KEY, 'hex') },
+    host: '127.0.0.1',
+    port: server.port,
+  });
+  await exchange(server, channel);
+});
+
+test('pads PSK records of every length and accepts a 32-byte key', async () => {
+  const key = PSK_KEY + PSK_KEY;
+  const server = await startPskServer(key, ['-listen']);
+  const channel = await DtlsChannel.open({
+    psk: { identity: Buffer.from(PSK_IDENTITY), key: Buffer.from(key, 'hex') },
+    host: '127.0.0.1',
+    port: server.port,
+  });
+  const lines = Array.from({ length: 20 }, (_, index) => `${'x'.repeat(index)}#${index}\n`);
+  for (const line of lines) channel.send(Buffer.from(line));
+  await waitFor(() => server.output().includes('#19'), 'the server to read every padded record');
+  for (const line of lines) assert.ok(server.output().includes(line.trim()), line);
+  await exchange(server, channel);
+});
+
+test('fails the PSK handshake with the wrong key', async () => {
+  const server = await startPskServer();
+  await assert.rejects(
+    DtlsChannel.open({
+      psk: { identity: Buffer.from(PSK_IDENTITY), key: Buffer.alloc(16, 7) },
+      host: '127.0.0.1',
+      port: server.port,
+      handshakeTimeoutMs: 2000,
+    }),
+  );
+});
+
+test('refuses an invalid PSK before sending anything', () => {
+  assert.throws(
+    () => new DtlsClient({ psk: { identity: Buffer.from('id'), key: Buffer.alloc(20) } }),
+    /16 or 32 bytes/,
+  );
+  assert.throws(
+    () => new DtlsClient({ psk: { identity: Buffer.alloc(0), key: Buffer.alloc(16) } }),
+    /identity/,
   );
 });

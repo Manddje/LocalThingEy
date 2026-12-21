@@ -2,9 +2,10 @@
  * Find an appliance at an IP address and read what it is.
  */
 import {
-  ClientCredential,
+  ApplianceCredential,
   OcfClient,
-  loadCredential,
+  dtlsCredential,
+  isPsk,
   localSourcePort,
 } from '../protocol';
 
@@ -35,11 +36,11 @@ export async function connect(options: {
   host: string;
   port: number;
   mfl: boolean;
-  credential: ClientCredential;
+  credential: ApplianceCredential;
   earlierHosts?: readonly string[];
   handshakeTimeoutMs?: number;
 }): Promise<OcfClient> {
-  const keys = loadCredential(options.credential);
+  const keys = dtlsCredential(options.credential);
   const base = {
     ...keys,
     host: options.host,
@@ -75,9 +76,10 @@ export async function readIdentity(client: OcfClient): Promise<Omit<ApplianceIde
  */
 export async function probe(
   host: string,
-  credential: ClientCredential,
+  credential: ApplianceCredential,
   earlierHosts: readonly string[] = [],
   log: (message: string) => void = () => undefined,
+  advertised: readonly number[] = [],
 ): Promise<ApplianceIdentity> {
   const attempt = async (port: number, mfl: boolean): Promise<ApplianceIdentity | undefined> => {
     let client: OcfClient | undefined;
@@ -92,10 +94,15 @@ export async function probe(
     }
   };
 
-  for (const port of PROBE_PORTS) {
+  // What the appliance advertises comes first; the usual range follows.
+  const ports = [...advertised, ...PROBE_PORTS.filter((port) => !advertised.includes(port))];
+  for (const port of ports) {
     const found = await attempt(port, false);
     if (found) return found;
   }
+  // The fragment-length retry is for certificate chains that overflow a
+  // record; a PSK flight is small.
+  if (isPsk(credential)) throw new NoApplianceError(host);
   await new Promise((resolve) => setTimeout(resolve, MFL_REJOIN_WAIT_MS));
   for (const port of MFL_PORTS) {
     const found = await attempt(port, true);
