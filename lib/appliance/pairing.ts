@@ -80,6 +80,7 @@ export async function probe(
   earlierHosts: readonly string[] = [],
   log: (message: string) => void = () => undefined,
   advertised: readonly number[] = [],
+  options: { quick?: boolean } = {},
 ): Promise<ApplianceIdentity> {
   const attempt = async (port: number, mfl: boolean): Promise<ApplianceIdentity | undefined> => {
     let client: OcfClient | undefined;
@@ -95,14 +96,20 @@ export async function probe(
   };
 
   // What the appliance advertises comes first; the usual range follows.
-  const ports = [...advertised, ...PROBE_PORTS.filter((port) => !advertised.includes(port))];
+  // A quick probe tries only the advertised ports (or the two usual ones),
+  // once each, for a device that is not expected to take this credential.
+  const ports = options.quick
+    ? advertised.length > 0
+      ? [...advertised]
+      : PROBE_PORTS.slice(0, 2)
+    : [...advertised, ...PROBE_PORTS.filter((port) => !advertised.includes(port))];
   for (const port of ports) {
     const found = await attempt(port, false);
     if (found) return found;
   }
   // The fragment-length retry is for certificate chains that overflow a
   // record; a PSK flight is small.
-  if (isPsk(credential)) throw new NoApplianceError(host);
+  if (isPsk(credential) || options.quick) throw new NoApplianceError(host);
   await new Promise((resolve) => setTimeout(resolve, MFL_REJOIN_WAIT_MS));
   for (const port of MFL_PORTS) {
     const found = await attempt(port, true);

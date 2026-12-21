@@ -46,7 +46,8 @@
     "token_timeout": "No token arrived. Switch Remote Control at the appliance off and on while Homey waits, and try again. If it keeps failing, get the token with the script in the README.",
     "token_port": "Homey could not open port 8889 to receive the token. Get the token with the script in the README and paste it.",
     "token_certificate": "The appliance did not accept the app's certificate when sending the token.",
-    "token_rejected": "The appliance no longer accepts its device token. Remove the device and add it again to get a new token."
+    "token_rejected": "The appliance no longer accepts its device token. Remove the device and add it again to get a new token.",
+    "psk_key_missing": "Enter the PSK key. Without it this appliance cannot be added: the key is not in the SmartThings app, and the README says how owners have read it so far."
   },
   "zones": {
     "fridge": "Fridge",
