@@ -157,6 +157,11 @@ export class LegacyClient {
     } catch {
       parsed = response.body.toString('utf8');
     }
+    // A read that is not JSON would pass for an appliance with nothing to
+    // report, and the last values would stay as if they were current.
+    if (response.status < 400 && method === 'GET' && !isMap(parsed) && !Array.isArray(parsed)) {
+      throw new Error(`${path} did not answer with JSON`);
+    }
     if (response.status >= 400) {
       const description = isMap(parsed)
         ? parsed.errorCode === 'SHE-001'

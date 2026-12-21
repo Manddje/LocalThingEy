@@ -25,6 +25,14 @@ test('redacts by key name and by value shape, and keeps appliance state', () => 
   assert.deepEqual(out.device0['/sound/vs/0'][0], { connectionType: 'bt', name: REDACTED, ip: REDACTED, volume: 3 });
 });
 
+test('redacts keys, positions and addresses, and MACs written with dashes', () => {
+  const secret = { pskKey: 'aa', keyPem: 'x', privatedata: { data: 'c2VjcmV0' }, latitude: 52.37, longitude: 4.89, ip: '192.168.1.23' };
+  const out = redact({ ...secret, location: 'Amsterdam', ipAddress: '10.0.0.2', note: 'mac AA-BB-CC-DD-EE-FF', zip: 1 }) as Record<string, unknown>;
+  for (const key of [...Object.keys(secret), 'location', 'ipAddress']) assert.equal(out[key], REDACTED, key);
+  assert.equal(out.note, `mac ${REDACTED}`);
+  assert.equal(out.zip, 1);
+});
+
 test('parses a Collection batch in either shape', () => {
   assert.deepEqual(
     parseBatch([

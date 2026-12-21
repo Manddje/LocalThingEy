@@ -34,6 +34,13 @@ export abstract class PurifierDevice extends ApplianceDevice {
     }
   }
 
+  /** The modes this purifier has, for a Flow card's autocomplete; all of them while that is unknown. */
+  modeChoices(): { id: PurifierMode; name: string }[] {
+    const modes = supportedPurifierModes(this.resources ?? {});
+    const language = this.homey.i18n.getLanguage() === 'nl' ? 'nl' : 'en';
+    return (modes.length > 0 ? modes : PURIFIER_MODES).map((id) => ({ id, name: MODE_TITLES[id][language] }));
+  }
+
   async setMode(mode: PurifierMode): Promise<void> {
     const resources = this.current();
     const command = PURIFIER_MODES.includes(mode) ? purifierModeCommand(resources, mode) : undefined;

@@ -40,10 +40,18 @@ export function wolTargets(host: string): string[] {
 export async function wake(macs: readonly string[], targets: readonly string[]): Promise<number> {
   const packets = [...new Set(macs)].map(magicPacket);
   const socket = createSocket('udp4');
-  await new Promise<void>((resolve) => socket.bind(0, () => resolve()));
-  socket.setBroadcast(true);
   let sent = 0;
   try {
+    await new Promise<void>((resolve, reject) => {
+      socket.once('error', reject);
+      socket.bind(0, () => {
+        socket.removeListener('error', reject);
+        resolve();
+      });
+    });
+    // Later failures come back from each send; unheard, they would stop the app.
+    socket.on('error', () => undefined);
+    socket.setBroadcast(true);
     for (let round = 0; round < WOL_PACKETS; round += 1) {
       if (round) await new Promise((resolve) => setTimeout(resolve, WOL_INTERVAL_MS));
       for (const packet of packets) {
@@ -57,8 +65,14 @@ export async function wake(macs: readonly string[], targets: readonly string[]):
         }
       }
     }
+  } catch {
+    // Nothing went out; the caller reports that.
   } finally {
-    socket.close();
+    try {
+      socket.close();
+    } catch {
+      // It never opened.
+    }
   }
   return sent;
 }

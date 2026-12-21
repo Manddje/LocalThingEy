@@ -51,6 +51,13 @@ export abstract class AirconDevice extends ApplianceDevice {
     }
   }
 
+  /** The modes this unit has, for a Flow card's autocomplete; all of them while that is unknown. */
+  modeChoices(): { id: AcMode; name: string }[] {
+    const modes = supportedModes(this.resources ?? {});
+    const language = this.homey.i18n.getLanguage() === 'nl' ? 'nl' : 'en';
+    return (modes.length > 0 ? modes : AC_MODES).map((id) => ({ id, name: MODE_TITLES[id][language] }));
+  }
+
   /** The fan levels for a Flow card's autocomplete. */
   fanSpeedChoices(): { id: string; name: string }[] {
     return fanSpeeds(this.resources ?? {}).map(({ id, name }) => ({ id, name }));

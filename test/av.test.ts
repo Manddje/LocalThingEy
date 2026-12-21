@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { Socket } from 'node:dgram';
 import { test } from 'node:test';
 
 import {
@@ -17,7 +18,7 @@ import {
   tvModeCommand,
   volumeCommand,
 } from '../lib/devices/av';
-import { magicPacket } from '../lib/appliance/wol';
+import { magicPacket, wake } from '../lib/appliance/wol';
 import { capabilityChanges } from '../lib/devices/common';
 import { localthings, patch } from './fixtures';
 
@@ -166,4 +167,17 @@ test('the track buttons stay with a bar that plays, and return to one that lost 
   // A bar without playback has no buttons either, and nothing goes outside the first full read.
   assert.deepEqual(changes(declared, true, { onoff: true }).remove, declared.slice(1));
   assert.deepEqual(changes(declared, false, { onoff: true }).remove, []);
+});
+
+test('a wake that cannot open its socket sends nothing and does not throw', async () => {
+  const bind = Socket.prototype.bind;
+  Socket.prototype.bind = function (this: Socket) {
+    setImmediate(() => this.emit('error', new Error('bind EMFILE')));
+    return this;
+  } as typeof bind;
+  try {
+    assert.equal(await wake(['aa:bb:cc:dd:ee:ff'], ['127.0.0.1']), 0);
+  } finally {
+    Socket.prototype.bind = bind;
+  }
 });

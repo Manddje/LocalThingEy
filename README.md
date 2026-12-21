@@ -44,12 +44,14 @@ on:
   port 5683);
 - the same question to each address of Homey's subnet in turn, because Wi-Fi
   loses multicast more easily. A subnet larger than 510 addresses is not
-  asked whole, only the 254 addresses around Homey's own.
+  asked whole, only the 253 other addresses of the /24 around Homey's own.
 
 Whatever answers is asked what it is (`/oic/d`), and the pairing screen lists
 the ones of the kind you are adding. This takes about five seconds. The list
-is only a suggestion of where to connect: pairing itself still checks the
-appliance over the encrypted connection.
+is only a suggestion of where to connect: pairing itself still asks the
+appliance what it is over the encrypted connection. With the app's
+certificate that connection is encrypted, but the appliance does not prove
+who it is; with a pre-shared key both sides do.
 
 Not found this way: an appliance that is switched off (a TV that is off has
 no local connection at all), one on another VLAN or behind a second router,
