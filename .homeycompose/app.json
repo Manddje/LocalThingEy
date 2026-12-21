@@ -1,10 +1,10 @@
 {
-  "id": "com.manddje.localthings",
+  "id": "com.manddje.localthingey",
   "version": "0.1.0",
   "compatibility": ">=12.11.0",
   "sdk": 3,
   "platforms": ["local"],
-  "name": { "en": "LocalThings", "nl": "LocalThings" },
+  "name": { "en": "LocalThingEy", "nl": "LocalThingEy" },
   "description": {
     "en": "Samsung appliances over your home network, without the cloud",
     "nl": "Samsung-apparaten via je thuisnetwerk, zonder de cloud"
