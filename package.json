@@ -1,0 +1,21 @@
+{
+  "name": "localthings-homey",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Samsung appliances on Homey over the local network (OCF, CoAP over DTLS), without a cloud account.",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "probe": "tsx scripts/probe.ts"
+  },
+  "dependencies": {
+    "cbor-x": "^1.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

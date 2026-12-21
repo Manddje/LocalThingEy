@@ -1,0 +1,166 @@
+/**
+ * Interoperability with a real DTLS stack: `openssl s_server` restricted to
+ * the appliance's ciphersuite and demanding a client certificate.
+ */
+import assert from 'node:assert/strict';
+import { ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { X509Certificate, createPrivateKey } from 'node:crypto';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+
+import { DtlsChannel, DtlsChannelOptions } from '../lib/protocol/channel';
+import { loadCredential, mintSelfSignedCredential } from '../lib/protocol/credentials';
+import { prf } from '../lib/protocol/dtls';
+import { DtlsError } from '../lib/protocol/errors';
+
+const dir = mkdtempSync(join(tmpdir(), 'lt-dtls-'));
+const servers: ChildProcess[] = [];
+let nextPort = 20000 + Math.floor(Math.random() * 20000);
+let rsaClient: Pick<DtlsChannelOptions, 'chainDer' | 'privateKey'>;
+let ecClient: Pick<DtlsChannelOptions, 'chainDer' | 'privateKey'>;
+
+function ecCertificate(name: string): { cert: string; key: string } {
+  const cert = join(dir, `${name}.pem`);
+  const key = join(dir, `${name}.key`);
+  execFileSync(
+    'openssl',
+    ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes',
+      '-keyout', key, '-out', cert, '-subj', `/CN=${name}`, '-days', '2'],
+    { stdio: 'ignore' },
+  );
+  return { cert, key };
+}
+
+before(async () => {
+  ecCertificate('appliance');
+  rsaClient = loadCredential(await mintSelfSignedCredential('0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0'));
+  const ec = ecCertificate('client');
+  ecClient = {
+    chainDer: [new X509Certificate(readFileSync(ec.cert)).raw],
+    privateKey: createPrivateKey(readFileSync(ec.key)),
+  };
+});
+
+after(() => {
+  for (const server of servers) server.kill('SIGKILL');
+});
+
+interface Server {
+  port: number;
+  process: ChildProcess;
+  output: () => string;
+}
+
+async function startServer(extra: string[] = []): Promise<Server> {
+  const port = nextPort++;
+  const child = spawn(
+    'openssl',
+    ['s_server', '-dtls1_2', '-4', '-accept', String(port),
+      '-cert', join(dir, 'appliance.pem'), '-key', join(dir, 'appliance.key'),
+      '-cipher', 'ECDHE-ECDSA-AES128-GCM-SHA256', '-Verify', '1', '-mtu', '1200', ...extra],
+    { stdio: ['pipe', 'pipe', 'pipe'] },
+  );
+  servers.push(child);
+  let output = '';
+  child.stdout?.on('data', (chunk) => (output += chunk));
+  child.stderr?.on('data', (chunk) => (output += chunk));
+  await waitFor(() => output.includes('ACCEPT'), 'the server to listen');
+  return { port, process: child, output: () => output };
+}
+
+async function waitFor(condition: () => boolean, what: string, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error(`timed out waiting for ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
+
+async function exchange(server: Server, channel: DtlsChannel): Promise<void> {
+  const received: string[] = [];
+  channel.on('message', (data: Buffer) => received.push(data.toString()));
+  channel.send(Buffer.from('from-homey\n'));
+  await waitFor(() => server.output().includes('from-homey'), 'the server to read our record');
+  server.process.stdin?.write('from-appliance\n');
+  await waitFor(() => received.join('').includes('from-appliance'), 'a record from the server');
+  await channel.close();
+}
+
+test('TLS 1.2 PRF matches a known vector', () => {
+  // The widely used SHA-256 test vector for the TLS 1.2 PRF.
+  const out = prf(
+    Buffer.from('9bbe436ba940f017b17652849a71db35', 'hex'),
+    'test label',
+    Buffer.from('a0ba9f936cda311827a6f796ffd5198c', 'hex'),
+    100,
+  );
+  assert.equal(
+    out.toString('hex'),
+    'e3f229ba727be17b8d122620557cd453c2aab21d07c3d495329b52d4e61edb5a6b301791e90d35c9c9a46b4e14baf9af0fa0' +
+      '22f7077def17abfd3797c0564bab4fbc91666e9def9b97fce34f796789baa48082d122ee42c5a72e5a5110fff70187347b66',
+  );
+});
+
+test('completes a handshake with an RSA client certificate and exchanges data', async () => {
+  const server = await startServer();
+  const channel = await DtlsChannel.open({ ...rsaClient, host: '127.0.0.1', port: server.port });
+  assert.equal(channel.negotiatedFragmentLength, undefined);
+  assert.equal(channel.peerChainDer.length, 1);
+  assert.match(new X509Certificate(channel.peerChainDer[0]).subject, /CN=appliance/);
+  await exchange(server, channel);
+});
+
+test('signs with ECDSA when the client key is P-256', async () => {
+  const server = await startServer();
+  const channel = await DtlsChannel.open({ ...ecClient, host: '127.0.0.1', port: server.port });
+  await exchange(server, channel);
+});
+
+test('answers a cookie exchange', async () => {
+  const server = await startServer(['-listen']);
+  const channel = await DtlsChannel.open({ ...rsaClient, host: '127.0.0.1', port: server.port });
+  await exchange(server, channel);
+});
+
+test('negotiates max_fragment_length and fragments its own flight to fit', async () => {
+  const server = await startServer();
+  const channel = await DtlsChannel.open({
+    ...rsaClient,
+    host: '127.0.0.1',
+    port: server.port,
+    maxFragmentLength: 512,
+  });
+  assert.equal(channel.negotiatedFragmentLength, 512);
+  assert.throws(() => channel.send(Buffer.alloc(513)), DtlsError);
+  await exchange(server, channel);
+});
+
+test('fragments the client flight to a small MTU', async () => {
+  const server = await startServer();
+  const channel = await DtlsChannel.open({ ...rsaClient, host: '127.0.0.1', port: server.port, mtu: 300 });
+  await exchange(server, channel);
+});
+
+test('refuses a peer the trust callback rejects', async () => {
+  const server = await startServer();
+  await assert.rejects(
+    DtlsChannel.open({
+      ...rsaClient,
+      host: '127.0.0.1',
+      port: server.port,
+      verifyPeerChain: () => {
+        throw new RangeError('not my appliance');
+      },
+    }),
+    /peer certificate rejected: RangeError/,
+  );
+});
+
+test('times out when nothing answers', async () => {
+  await assert.rejects(
+    DtlsChannel.open({ ...rsaClient, host: '127.0.0.1', port: nextPort++, handshakeTimeoutMs: 400 }),
+    (error: Error) => error.name === 'HandshakeTimeoutError' || /ECONNREFUSED/.test(error.message),
+  );
+});
