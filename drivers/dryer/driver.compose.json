@@ -1,0 +1,25 @@
+{
+  "$extends": [
+    "appliance"
+  ],
+  "name": {
+    "en": "Dryer",
+    "nl": "Droger"
+  },
+  "class": "dryer",
+  "capabilities": [
+    "operational_state",
+    "job_state",
+    "remaining_time",
+    "progress",
+    "program",
+    "dry_level",
+    "wrinkle_prevent",
+    "onoff",
+    "child_lock",
+    "remote_control",
+    "measure_power",
+    "meter_power",
+    "meter_water"
+  ]
+}

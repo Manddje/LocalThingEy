@@ -1,0 +1,23 @@
+{
+  "$extends": [
+    "appliance"
+  ],
+  "name": {
+    "en": "Dishwasher",
+    "nl": "Vaatwasser"
+  },
+  "class": "dishwasher",
+  "capabilities": [
+    "operational_state",
+    "job_state",
+    "remaining_time",
+    "progress",
+    "program",
+    "onoff",
+    "child_lock",
+    "remote_control",
+    "measure_power",
+    "meter_power",
+    "meter_water"
+  ]
+}

@@ -32,28 +32,22 @@
   "flow": {
     "triggers": [
       {
-        "id": "washer_cycle_finished",
         "title": {
-          "en": "The cycle finished",
+          "en": "The program finished",
           "nl": "Het programma is klaar"
         },
         "args": [
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=washer"
-          },
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=washer"
+            "filter": "driver_id=washer|dryer|dishwasher"
           }
-        ]
+        ],
+        "id": "cycle_finished"
       },
       {
-        "id": "washer_cycle_started",
         "title": {
-          "en": "A cycle started",
+          "en": "A program started",
           "nl": "Een programma is gestart"
         },
         "tokens": [
@@ -61,7 +55,7 @@
             "name": "program",
             "type": "string",
             "title": {
-              "en": "Cycle",
+              "en": "Program",
               "nl": "Programma"
             },
             "example": {
@@ -74,19 +68,14 @@
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=washer"
-          },
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=washer"
+            "filter": "driver_id=washer|dryer|dishwasher"
           }
-        ]
+        ],
+        "id": "cycle_started"
       }
     ],
     "conditions": [
       {
-        "id": "washer_child_lock_is_on",
         "title": {
           "en": "Child lock !{{is|is not}} on",
           "nl": "Kinderslot !{{staat|staat niet}} aan"
@@ -95,105 +84,96 @@
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=washer"
-          },
+            "filter": "driver_id=washer|dryer|dishwasher"
+          }
+        ],
+        "id": "child_lock_is_on"
+      },
+      {
+        "title": {
+          "en": "A program !{{is|is not}} running",
+          "nl": "Er !{{loopt|loopt geen}} programma"
+        },
+        "args": [
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=washer"
+            "filter": "driver_id=washer|dryer|dishwasher"
           }
-        ]
+        ],
+        "id": "cycle_is_running"
       }
     ],
     "actions": [
       {
-        "id": "washer_start",
         "title": {
-          "en": "Start or resume the cycle",
-          "nl": "Start of hervat het programma"
-        },
-        "hint": {
-          "en": "Needs remote control (Smart Control) switched on at the machine.",
-          "nl": "Vereist dat bediening op afstand (Smart Control) op de machine aan staat."
-        },
-        "args": [
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=washer"
-          },
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=washer"
-          }
-        ]
-      },
-      {
-        "id": "washer_pause",
-        "title": {
-          "en": "Pause the cycle",
+          "en": "Pause the program",
           "nl": "Pauzeer het programma"
         },
         "hint": {
-          "en": "Needs remote control (Smart Control) switched on at the machine.",
-          "nl": "Vereist dat bediening op afstand (Smart Control) op de machine aan staat."
+          "en": "Needs remote control (Smart Control) switched on at the appliance.",
+          "nl": "Vereist dat bediening op afstand (Smart Control) op het apparaat aan staat."
         },
         "args": [
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=washer"
-          },
+            "filter": "driver_id=washer|dryer|dishwasher"
+          }
+        ],
+        "id": "cycle_pause"
+      },
+      {
+        "title": {
+          "en": "Start or resume the program",
+          "nl": "Start of hervat het programma"
+        },
+        "hint": {
+          "en": "Needs remote control (Smart Control) switched on at the appliance.",
+          "nl": "Vereist dat bediening op afstand (Smart Control) op het apparaat aan staat."
+        },
+        "args": [
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=washer"
+            "filter": "driver_id=washer|dryer|dishwasher"
           }
-        ]
+        ],
+        "id": "cycle_start"
       },
       {
-        "id": "washer_stop",
         "title": {
-          "en": "Stop the cycle",
+          "en": "Stop the program",
           "nl": "Stop het programma"
         },
         "args": [
           {
             "type": "device",
             "name": "device",
-            "filter": "driver_id=washer"
-          },
-          {
-            "type": "device",
-            "name": "device",
-            "filter": "driver_id=washer"
+            "filter": "driver_id=washer|dryer|dishwasher"
           }
-        ]
+        ],
+        "id": "cycle_stop"
       }
     ]
   },
   "drivers": [
     {
-      "name": {
-        "en": "Washer",
-        "nl": "Wasmachine"
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/dishwasher/assets/images/small.png",
+        "large": "/drivers/dishwasher/assets/images/large.png",
+        "xlarge": "/drivers/dishwasher/assets/images/xlarge.png"
       },
-      "class": "washer",
-      "capabilities": [
-        "operational_state",
-        "washer_job_state",
-        "remaining_time",
-        "progress",
-        "washer_program",
-        "water_temperature",
-        "spin_level",
-        "rinse_cycles",
-        "onoff",
-        "child_lock",
-        "remote_control",
-        "meter_power",
-        "meter_water"
+      "pair": [
+        {
+          "id": "start"
+        }
       ],
       "capabilitiesOptions": {
         "onoff": {
@@ -205,22 +185,6 @@
           }
         }
       },
-      "platforms": [
-        "local"
-      ],
-      "connectivity": [
-        "lan"
-      ],
-      "images": {
-        "small": "/drivers/washer/assets/images/small.png",
-        "large": "/drivers/washer/assets/images/large.png",
-        "xlarge": "/drivers/washer/assets/images/xlarge.png"
-      },
-      "pair": [
-        {
-          "id": "start"
-        }
-      ],
       "settings": [
         {
           "type": "group",
@@ -280,6 +244,241 @@
           ]
         }
       ],
+      "name": {
+        "en": "Dishwasher",
+        "nl": "Vaatwasser"
+      },
+      "class": "dishwasher",
+      "capabilities": [
+        "operational_state",
+        "job_state",
+        "remaining_time",
+        "progress",
+        "program",
+        "onoff",
+        "child_lock",
+        "remote_control",
+        "measure_power",
+        "meter_power",
+        "meter_water"
+      ],
+      "id": "dishwasher"
+    },
+    {
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/dryer/assets/images/small.png",
+        "large": "/drivers/dryer/assets/images/large.png",
+        "xlarge": "/drivers/dryer/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start"
+        }
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "setable": false,
+          "uiQuickAction": false,
+          "title": {
+            "en": "Switched on",
+            "nl": "Ingeschakeld"
+          }
+        }
+      },
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "host",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
+                "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+              }
+            },
+            {
+              "id": "mfl",
+              "type": "checkbox",
+              "label": {
+                "en": "Use max_fragment_length",
+                "nl": "max_fragment_length gebruiken"
+              },
+              "value": false,
+              "hint": {
+                "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+                "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Control",
+            "nl": "Bediening"
+          },
+          "children": [
+            {
+              "id": "ignore_remote_control",
+              "type": "checkbox",
+              "label": {
+                "en": "Send commands even when remote control is reported off",
+                "nl": "Opdrachten ook sturen als bediening op afstand uit staat"
+              },
+              "value": false,
+              "hint": {
+                "en": "The appliance normally ignores a command while remote control is off, without saying so. Turn this on only after you confirmed yours accepts it.",
+                "nl": "Het apparaat negeert een opdracht normaal als bediening op afstand uit staat, zonder dat te melden. Zet dit alleen aan als je hebt vastgesteld dat jouw apparaat het wel accepteert."
+              }
+            }
+          ]
+        }
+      ],
+      "name": {
+        "en": "Dryer",
+        "nl": "Droger"
+      },
+      "class": "dryer",
+      "capabilities": [
+        "operational_state",
+        "job_state",
+        "remaining_time",
+        "progress",
+        "program",
+        "dry_level",
+        "wrinkle_prevent",
+        "onoff",
+        "child_lock",
+        "remote_control",
+        "measure_power",
+        "meter_power",
+        "meter_water"
+      ],
+      "id": "dryer"
+    },
+    {
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/washer/assets/images/small.png",
+        "large": "/drivers/washer/assets/images/large.png",
+        "xlarge": "/drivers/washer/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start"
+        }
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "setable": false,
+          "uiQuickAction": false,
+          "title": {
+            "en": "Switched on",
+            "nl": "Ingeschakeld"
+          }
+        }
+      },
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "host",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
+                "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+              }
+            },
+            {
+              "id": "mfl",
+              "type": "checkbox",
+              "label": {
+                "en": "Use max_fragment_length",
+                "nl": "max_fragment_length gebruiken"
+              },
+              "value": false,
+              "hint": {
+                "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+                "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Control",
+            "nl": "Bediening"
+          },
+          "children": [
+            {
+              "id": "ignore_remote_control",
+              "type": "checkbox",
+              "label": {
+                "en": "Send commands even when remote control is reported off",
+                "nl": "Opdrachten ook sturen als bediening op afstand uit staat"
+              },
+              "value": false,
+              "hint": {
+                "en": "The appliance normally ignores a command while remote control is off, without saying so. Turn this on only after you confirmed yours accepts it.",
+                "nl": "Het apparaat negeert een opdracht normaal als bediening op afstand uit staat, zonder dat te melden. Zet dit alleen aan als je hebt vastgesteld dat jouw apparaat het wel accepteert."
+              }
+            }
+          ]
+        }
+      ],
+      "name": {
+        "en": "Washer",
+        "nl": "Wasmachine"
+      },
+      "class": "washer",
+      "capabilities": [
+        "operational_state",
+        "job_state",
+        "remaining_time",
+        "progress",
+        "program",
+        "water_temperature",
+        "spin_level",
+        "rinse_cycles",
+        "onoff",
+        "child_lock",
+        "remote_control",
+        "measure_power",
+        "meter_power",
+        "meter_water"
+      ],
       "id": "washer"
     }
   ],
@@ -303,6 +502,147 @@
         "en": "Child lock off",
         "nl": "Kinderslot uit"
       }
+    },
+    "dry_level": {
+      "type": "string",
+      "title": {
+        "en": "Dry level",
+        "nl": "Droogniveau"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/step.svg"
+    },
+    "job_state": {
+      "type": "enum",
+      "title": {
+        "en": "Step",
+        "nl": "Stap"
+      },
+      "values": [
+        {
+          "id": "none",
+          "title": {
+            "en": "Idle",
+            "nl": "Geen"
+          }
+        },
+        {
+          "id": "delaywash",
+          "title": {
+            "en": "Delayed start",
+            "nl": "Uitgestelde start"
+          }
+        },
+        {
+          "id": "weightsensing",
+          "title": {
+            "en": "Weighing",
+            "nl": "Wegen"
+          }
+        },
+        {
+          "id": "predrain",
+          "title": {
+            "en": "Draining",
+            "nl": "Afpompen"
+          }
+        },
+        {
+          "id": "prewash",
+          "title": {
+            "en": "Prewash",
+            "nl": "Voorwas"
+          }
+        },
+        {
+          "id": "wash",
+          "title": {
+            "en": "Washing",
+            "nl": "Wassen"
+          }
+        },
+        {
+          "id": "rinse",
+          "title": {
+            "en": "Rinsing",
+            "nl": "Spoelen"
+          }
+        },
+        {
+          "id": "spin",
+          "title": {
+            "en": "Spinning",
+            "nl": "Centrifugeren"
+          }
+        },
+        {
+          "id": "drying",
+          "title": {
+            "en": "Drying",
+            "nl": "Drogen"
+          }
+        },
+        {
+          "id": "airwash",
+          "title": {
+            "en": "Air wash",
+            "nl": "Air wash"
+          }
+        },
+        {
+          "id": "airwashing",
+          "title": {
+            "en": "Air wash",
+            "nl": "Luchtreiniging"
+          }
+        },
+        {
+          "id": "steaming",
+          "title": {
+            "en": "Steaming",
+            "nl": "Stomen"
+          }
+        },
+        {
+          "id": "cooling",
+          "title": {
+            "en": "Cooling",
+            "nl": "Afkoelen"
+          }
+        },
+        {
+          "id": "wrinkleprevent",
+          "title": {
+            "en": "Wrinkle prevent",
+            "nl": "Kreukbescherming"
+          }
+        },
+        {
+          "id": "finish",
+          "title": {
+            "en": "Finished",
+            "nl": "Klaar"
+          }
+        }
+      ],
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/step.svg",
+      "insights": false
+    },
+    "program": {
+      "type": "string",
+      "title": {
+        "en": "Program",
+        "nl": "Programma"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/program.svg"
     },
     "remaining_time": {
       "type": "number",
@@ -367,115 +707,6 @@
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/spin.svg"
     },
-    "washer_job_state": {
-      "type": "enum",
-      "title": {
-        "en": "Cycle step",
-        "nl": "Programmastap"
-      },
-      "values": [
-        {
-          "id": "none",
-          "title": {
-            "en": "Idle",
-            "nl": "Geen"
-          }
-        },
-        {
-          "id": "delaywash",
-          "title": {
-            "en": "Delayed start",
-            "nl": "Uitgestelde start"
-          }
-        },
-        {
-          "id": "weightsensing",
-          "title": {
-            "en": "Weighing",
-            "nl": "Wegen"
-          }
-        },
-        {
-          "id": "prewash",
-          "title": {
-            "en": "Prewash",
-            "nl": "Voorwas"
-          }
-        },
-        {
-          "id": "wash",
-          "title": {
-            "en": "Washing",
-            "nl": "Wassen"
-          }
-        },
-        {
-          "id": "rinse",
-          "title": {
-            "en": "Rinsing",
-            "nl": "Spoelen"
-          }
-        },
-        {
-          "id": "spin",
-          "title": {
-            "en": "Spinning",
-            "nl": "Centrifugeren"
-          }
-        },
-        {
-          "id": "drying",
-          "title": {
-            "en": "Drying",
-            "nl": "Drogen"
-          }
-        },
-        {
-          "id": "airwash",
-          "title": {
-            "en": "Air wash",
-            "nl": "Air wash"
-          }
-        },
-        {
-          "id": "cooling",
-          "title": {
-            "en": "Cooling",
-            "nl": "Afkoelen"
-          }
-        },
-        {
-          "id": "wrinkleprevent",
-          "title": {
-            "en": "Wrinkle prevent",
-            "nl": "Kreukbescherming"
-          }
-        },
-        {
-          "id": "finish",
-          "title": {
-            "en": "Finished",
-            "nl": "Klaar"
-          }
-        }
-      ],
-      "getable": true,
-      "setable": false,
-      "uiComponent": "sensor",
-      "icon": "/assets/capabilities/step.svg",
-      "insights": false
-    },
-    "washer_program": {
-      "type": "string",
-      "title": {
-        "en": "Cycle",
-        "nl": "Programma"
-      },
-      "getable": true,
-      "setable": false,
-      "uiComponent": "sensor",
-      "icon": "/assets/capabilities/program.svg"
-    },
     "water_temperature": {
       "type": "string",
       "title": {
@@ -486,6 +717,17 @@
       "setable": false,
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/temperature.svg"
+    },
+    "wrinkle_prevent": {
+      "type": "boolean",
+      "title": {
+        "en": "Wrinkle prevention",
+        "nl": "Kreukbescherming"
+      },
+      "getable": true,
+      "setable": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capabilities/program.svg"
     }
   }
 }

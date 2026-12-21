@@ -1,0 +1,27 @@
+{
+  "title": {
+    "en": "A program started",
+    "nl": "Een programma is gestart"
+  },
+  "tokens": [
+    {
+      "name": "program",
+      "type": "string",
+      "title": {
+        "en": "Program",
+        "nl": "Programma"
+      },
+      "example": {
+        "en": "Eco 40-60",
+        "nl": "Eco 40-60"
+      }
+    }
+  ],
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=washer|dryer|dishwasher"
+    }
+  ]
+}

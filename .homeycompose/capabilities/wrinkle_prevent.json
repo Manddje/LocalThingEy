@@ -1,8 +1,8 @@
 {
-  "type": "string",
+  "type": "boolean",
   "title": {
-    "en": "Cycle",
-    "nl": "Programma"
+    "en": "Wrinkle prevention",
+    "nl": "Kreukbescherming"
   },
   "getable": true,
   "setable": false,

@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "Child lock !{{is|is not}} on",
+    "nl": "Kinderslot !{{staat|staat niet}} aan"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=washer|dryer|dishwasher"
+    }
+  ]
+}

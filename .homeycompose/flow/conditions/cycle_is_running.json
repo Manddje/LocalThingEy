@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "A program !{{is|is not}} running",
+    "nl": "Er !{{loopt|loopt geen}} programma"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=washer|dryer|dishwasher"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "title": {
+    "en": "The program finished",
+    "nl": "Het programma is klaar"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=washer|dryer|dishwasher"
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "type": "enum",
   "title": {
-    "en": "Cycle step",
-    "nl": "Programmastap"
+    "en": "Step",
+    "nl": "Stap"
   },
   "values": [
     {
@@ -24,6 +24,13 @@
       "title": {
         "en": "Weighing",
         "nl": "Wegen"
+      }
+    },
+    {
+      "id": "predrain",
+      "title": {
+        "en": "Draining",
+        "nl": "Afpompen"
       }
     },
     {
@@ -66,6 +73,20 @@
       "title": {
         "en": "Air wash",
         "nl": "Air wash"
+      }
+    },
+    {
+      "id": "airwashing",
+      "title": {
+        "en": "Air wash",
+        "nl": "Luchtreiniging"
+      }
+    },
+    {
+      "id": "steaming",
+      "title": {
+        "en": "Steaming",
+        "nl": "Stomen"
       }
     },
     {

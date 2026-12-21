@@ -1,0 +1,17 @@
+{
+  "title": {
+    "en": "Pause the program",
+    "nl": "Pauzeer het programma"
+  },
+  "hint": {
+    "en": "Needs remote control (Smart Control) switched on at the appliance.",
+    "nl": "Vereist dat bediening op afstand (Smart Control) op het apparaat aan staat."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=washer|dryer|dishwasher"
+    }
+  ]
+}

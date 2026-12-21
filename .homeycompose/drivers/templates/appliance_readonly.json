@@ -1,0 +1,65 @@
+{
+  "platforms": [
+    "local"
+  ],
+  "connectivity": [
+    "lan"
+  ],
+  "images": {
+    "small": "{{driverAssetsPath}}/images/small.png",
+    "large": "{{driverAssetsPath}}/images/large.png",
+    "xlarge": "{{driverAssetsPath}}/images/xlarge.png"
+  },
+  "pair": [
+    {
+      "id": "start"
+    }
+  ],
+  "capabilitiesOptions": {
+    "onoff": {
+      "setable": false,
+      "uiQuickAction": false,
+      "title": {
+        "en": "Switched on",
+        "nl": "Ingeschakeld"
+      }
+    }
+  },
+  "settings": [
+    {
+      "type": "group",
+      "label": {
+        "en": "Connection",
+        "nl": "Verbinding"
+      },
+      "children": [
+        {
+          "id": "host",
+          "type": "text",
+          "label": {
+            "en": "IP address",
+            "nl": "IP-adres"
+          },
+          "value": "",
+          "hint": {
+            "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
+            "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+          }
+        },
+        {
+          "id": "mfl",
+          "type": "checkbox",
+          "label": {
+            "en": "Use max_fragment_length",
+            "nl": "max_fragment_length gebruiken"
+          },
+          "value": false,
+          "hint": {
+            "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+            "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+          }
+        }
+      ]
+    }
+  ]
+}

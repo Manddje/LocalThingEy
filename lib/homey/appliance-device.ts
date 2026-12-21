@@ -4,24 +4,27 @@ import Homey from 'homey';
 
 import type { LocalThingsApp } from '../../app';
 import { ApplianceConnection, Resources } from '../appliance/connection';
+import { ApplianceType, Values, remoteControlEnabled } from '../devices/common';
 import { OcfResponseError, formatCode } from '../protocol';
 
-export type CapabilityValue = string | number | boolean | null;
-export type Values = Record<string, CapabilityValue>;
+export type { Values };
+
+/**
+ * Bumped when a driver's capability list changes, so existing devices drop
+ * what their appliance does not report once more, after their next full read.
+ */
+const CAPABILITY_SYNC = 1;
 
 /** Connection lifecycle and capability updates, shared by every appliance type. */
 export abstract class ApplianceDevice extends Homey.Device {
-  /** Resources to follow by push. */
-  protected abstract readonly observeHrefs: readonly string[];
-  /** Capability values for the appliance's current resources. */
-  protected abstract map(resources: Resources, language: string): Values;
-  /** Whether the appliance reports remote control as switched on. */
-  protected abstract remoteControlEnabled(resources: Resources): boolean;
+  protected abstract readonly type: ApplianceType;
 
   private connection: ApplianceConnection | undefined;
   private values: Values = {};
+  private syncing: Promise<void> = Promise.resolve();
 
   override async onInit(): Promise<void> {
+    await this.addMissingCapabilities();
     await this.connect();
   }
 
@@ -50,6 +53,11 @@ export abstract class ApplianceDevice extends Homey.Device {
     }
   }
 
+  /** The current resources, or undefined while disconnected. */
+  protected get resources(): Resources | undefined {
+    return this.connection?.state;
+  }
+
   /** Called with the new and the previous values after each update. */
   protected onValues(_values: Values, _previous: Values): void {}
 
@@ -68,7 +76,7 @@ export abstract class ApplianceDevice extends Homey.Device {
     if (
       options.needsRemoteControl &&
       !this.getSetting('ignore_remote_control') &&
-      !this.remoteControlEnabled(connection.state)
+      !remoteControlEnabled(connection.state)
     ) {
       throw new Error(this.homey.__('errors.remote_control_off'));
     }
@@ -82,6 +90,54 @@ export abstract class ApplianceDevice extends Homey.Device {
     }
   }
 
+  /** The capabilities the driver declares. */
+  private get declared(): string[] {
+    return (this.driver.manifest as { capabilities?: string[] }).capabilities ?? [];
+  }
+
+  /**
+   * A device paired with an older version of the app gets the capabilities
+   * added since. Ones its appliance was found not to report stay away.
+   */
+  private async addMissingCapabilities(): Promise<void> {
+    const absent = new Set((this.getStoreValue('absentCapabilities') as string[] | null) ?? []);
+    for (const capability of this.declared) {
+      if (!this.hasCapability(capability) && !absent.has(capability)) {
+        await this.addCapability(capability).catch(this.error);
+      }
+    }
+    for (const capability of this.getCapabilities()) {
+      if (!this.declared.includes(capability)) await this.removeCapability(capability).catch(this.error);
+    }
+  }
+
+  /**
+   * After the first full read, drop the declared capabilities the appliance
+   * does not report, so a dryer without a water meter shows none. One it
+   * starts reporting later comes back.
+   */
+  private async syncCapabilities(values: Values, full: boolean): Promise<void> {
+    const absent = new Set((this.getStoreValue('absentCapabilities') as string[] | null) ?? []);
+    let changed = false;
+    for (const capability of this.declared) {
+      if (capability in values && !this.hasCapability(capability)) {
+        await this.addCapability(capability);
+        changed = absent.delete(capability) || changed;
+      }
+    }
+    if (full && this.getStoreValue('capabilitySync') !== CAPABILITY_SYNC) {
+      for (const capability of this.declared) {
+        if (!(capability in values) && this.hasCapability(capability)) {
+          await this.removeCapability(capability);
+          absent.add(capability);
+          changed = true;
+        }
+      }
+      await this.setStoreValue('capabilitySync', CAPABILITY_SYNC);
+    }
+    if (changed) await this.setStoreValue('absentCapabilities', [...absent]);
+  }
+
   private async connect(): Promise<void> {
     const app = this.homey.app as unknown as LocalThingsApp;
     const host = String(this.getSetting('host') ?? '');
@@ -93,10 +149,10 @@ export abstract class ApplianceDevice extends Homey.Device {
       credential: await app.getCredential(),
       deviceId: this.getData().id,
       earlierHosts: app.hostsAddedBefore(addedAt),
-      observeHrefs: this.observeHrefs,
+      observeHrefs: this.type.observeHrefs,
       log: (message) => this.log(message),
     });
-    connection.on('update', (resources) => this.apply(resources));
+    connection.on('update', (resources, full) => this.apply(resources, full));
     connection.on('available', () => void this.setAvailable().catch(this.error));
     connection.on('unavailable', (reason) => {
       const wrong = reason === 'Another appliance answered at this address';
@@ -113,14 +169,21 @@ export abstract class ApplianceDevice extends Homey.Device {
     await connection?.stop();
   }
 
-  private apply(resources: Resources): void {
-    const previous = this.values;
-    const values = { ...previous, ...this.map(resources, this.homey.i18n.getLanguage()) };
-    this.values = values;
-    for (const [capability, value] of Object.entries(values)) {
-      if (!this.hasCapability(capability) || this.getCapabilityValue(capability) === value) continue;
-      this.setCapabilityValue(capability, value).catch(this.error);
-    }
-    this.onValues(values, previous);
+  private apply(resources: Resources, full: boolean): void {
+    const mapped = this.type.map(resources, this.homey.i18n.getLanguage());
+    // Updates are applied in order, each after the capability list is right.
+    this.syncing = this.syncing
+      .then(async () => {
+        await this.syncCapabilities(mapped, full).catch(this.error);
+        const previous = this.values;
+        const values = { ...previous, ...mapped };
+        this.values = values;
+        for (const [capability, value] of Object.entries(values)) {
+          if (!this.hasCapability(capability) || this.getCapabilityValue(capability) === value) continue;
+          await this.setCapabilityValue(capability, value).catch(this.error);
+        }
+        this.onValues(values, previous);
+      })
+      .catch(this.error);
   }
 }
