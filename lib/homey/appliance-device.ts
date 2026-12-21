@@ -4,9 +4,10 @@ import Homey from 'homey';
 
 import type { LocalThingsApp } from '../../app';
 import { ApplianceConnection, ControlRefusedError, Resources, WrongApplianceError } from '../appliance/connection';
+import { relocation } from '../appliance/discovery';
 import { ApplianceType, Values, remoteControlEnabled } from '../devices/common';
 import { LegacyHttpError, TokenRejectedError, UntranslatableWriteError } from '../legacy/client';
-import { OcfResponseError, PskSecret, formatCode } from '../protocol';
+import { OcfResponseError, PLAINTEXT_PORTS, PskSecret, advertisedPorts, formatCode } from '../protocol';
 
 export type { Values };
 
@@ -16,6 +17,13 @@ export type { Values };
  */
 const CAPABILITY_SYNC = 1;
 
+/**
+ * Minutes to wait after each search for an appliance that stays unreachable.
+ * The first search runs as soon as it is unreachable; one that is merely
+ * switched off is then looked for every quarter of an hour.
+ */
+const RELOCATE_WAIT_MIN = [1, 5, 15];
+
 /** Connection lifecycle and capability updates, shared by every appliance type. */
 export abstract class ApplianceDevice extends Homey.Device {
   protected abstract readonly type: ApplianceType;
@@ -24,6 +32,9 @@ export abstract class ApplianceDevice extends Homey.Device {
   private listening = new Set<string>();
   private values: Values = {};
   private syncing: Promise<void> = Promise.resolve();
+  private relocating = false;
+  private relocations = 0;
+  private relocateAfter = 0;
 
   override async onInit(): Promise<void> {
     await this.addMissingCapabilities();
@@ -223,8 +234,13 @@ export abstract class ApplianceDevice extends Homey.Device {
       log: (message) => this.log(message),
     });
     connection.on('update', (resources, full) => this.apply(resources, full));
-    connection.on('available', () => void this.setAvailable().catch(this.error));
+    connection.on('available', () => {
+      this.relocations = 0;
+      this.relocateAfter = 0;
+      void this.setAvailable().catch(this.error);
+    });
     connection.on('unavailable', (reason, error) => {
+      void this.relocate().catch(this.error);
       if (this.onUnreachable(reason)) return;
       let message = reason;
       if (error instanceof WrongApplianceError) message = this.homey.__('errors.wrong_appliance');
@@ -236,6 +252,44 @@ export abstract class ApplianceDevice extends Homey.Device {
     });
     this.connection = connection;
     connection.start();
+  }
+
+  /**
+   * The appliance does not answer where it was: its address may have changed
+   * with a new DHCP lease, or its port with a restart. Search the network
+   * for its device id and connect there instead. The connection still
+   * refuses another appliance, so a wrong answer only fails to connect.
+   */
+  private async relocate(): Promise<void> {
+    // The 8888 bridge has no CoAP server for the search to find.
+    if (this.legacyToken() || this.relocating || Date.now() < this.relocateAfter) return;
+    this.relocating = true;
+    const wait = RELOCATE_WAIT_MIN[Math.min(this.relocations, RELOCATE_WAIT_MIN.length - 1)];
+    this.relocations += 1;
+    this.relocateAfter = Date.now() + wait * 60000;
+    const connection = this.connection;
+    // Settings changed or the device went away meanwhile: then this is moot.
+    const stale = () => !connection || this.connection !== connection || connection.connected;
+    try {
+      const app = this.homey.app as unknown as LocalThingsApp;
+      const found = await app.locate(this.getData().id);
+      if (!found || stale()) return;
+      const current = { host: String(this.getSetting('host') ?? ''), port: Number(this.getStoreValue('port')) };
+      const { plaintextPort } = found;
+      const advertised = await advertisedPorts(found.host, [
+        plaintextPort,
+        ...PLAINTEXT_PORTS.filter((port) => port !== plaintextPort),
+      ]);
+      const moved = relocation(current, found, advertised);
+      if (!moved || stale()) return;
+      this.log(`Found again at ${moved.host}:${moved.port}; it was at ${current.host}:${current.port}`);
+      if (moved.host !== current.host) await this.setSettings({ host: moved.host });
+      if (moved.port !== current.port) await this.setStoreValue('port', moved.port);
+      await this.disconnect();
+      await this.connect();
+    } finally {
+      this.relocating = false;
+    }
   }
 
   private async disconnect(): Promise<void> {

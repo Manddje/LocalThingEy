@@ -4,10 +4,12 @@ Samsung appliances on Homey over the local network, with no cloud account.
 A Homey counterpart to [LocalThings](https://github.com/mbillow/localthings)
 for Home Assistant.
 
-**Status: the Homey app pairs by IP address and has drivers for washing
-machines, dryers, dishwashers, refrigerators, air conditioners, air
-purifiers, TVs and soundbars. Reading has been tried on one real washing
-machine; the app has not run on a Homey yet.**
+**Status: the Homey app finds appliances on the network itself, or pairs by
+IP address, and has drivers for washing machines, dryers, dishwashers,
+refrigerators, air conditioners, air purifiers, TVs and soundbars. Reading
+has been tried on one real washing machine; the app has not run on a Homey
+yet, and the network search, which also follows an appliance to a new
+address, has not been tried against a real appliance.**
 
 ## Install on a Homey Pro
 
@@ -22,10 +24,54 @@ npm install
 homey app install
 ```
 
-Then add a device, choose LocalThings, Washing machine, and enter the
-appliance's IP address. Give the appliance a fixed address in your router,
-since the app finds it by that address. The first pairing contacts Samsung
+Then add a device and choose LocalThings and the kind of appliance. The app
+searches the network and lists the appliances of that kind; choose yours, or
+enter its IP address if it is not listed. The first pairing contacts Samsung
 once, without an account, to make the client certificate.
+
+## Finding appliances
+
+When you add a device the app asks the network who is there, in two ways at
+once, both without a password and both only on the network Homey itself is
+on:
+
+- the OCF multicast discovery the SmartThings app uses (`224.0.1.187`, UDP
+  port 5683);
+- the same question to each address of Homey's subnet in turn, because Wi-Fi
+  loses multicast more easily. A subnet larger than 510 addresses is not
+  asked whole, only the 254 addresses around Homey's own.
+
+Whatever answers is asked what it is (`/oic/d`), and the pairing screen lists
+the ones of the kind you are adding. This takes about five seconds. The list
+is only a suggestion of where to connect: pairing itself still checks the
+appliance over the encrypted connection.
+
+Not found this way: an appliance that is switched off (a TV that is off has
+no local connection at all), one on another VLAN or behind a second router,
+an older appliance that only has the HTTPS interface on TCP 8888, and one
+that is briefly not answering because something just connected to it. Enter
+the IP address for those, or search again.
+
+### When the address changes
+
+A device is tied to the appliance's own id, not to its address. When an
+appliance stops answering where it was, for instance after a new DHCP lease,
+the app runs the same search for that id and connects at the address it
+finds; it also takes over a new port after the appliance restarted. The first
+search runs as soon as the appliance is unreachable, the next after one and
+five minutes, then every fifteen. The new address shows in the device
+settings.
+
+This only works where the search does: an appliance on another VLAN, or an
+older one on TCP 8888, keeps needing a fixed address in your router, or the
+new address typed into the device settings. A TV is found once it is on
+again.
+
+To see what the search finds from your own computer:
+
+```bash
+npm run search
+```
 
 ## What each driver does
 
@@ -117,8 +163,9 @@ log.
 
 ## What is here
 
-`app.ts`, `drivers/` and `lib/homey/` are the Homey app; `lib/appliance/` finds
-an appliance and keeps the connection up; `lib/devices/` turns what an
+`app.ts`, `drivers/` and `lib/homey/` are the Homey app; `lib/appliance/`
+searches the network, finds an appliance at an address and keeps the
+connection up; `lib/devices/` turns what an
 appliance reports into Homey capabilities.
 
 `lib/protocol/` talks to an appliance the way the SmartThings app does on the
