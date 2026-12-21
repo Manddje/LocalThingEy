@@ -15,5 +15,6 @@
         "nl": "Standaard"
       }
     }
-  ]
+  ],
+  "icon": "/assets/capabilities/sound.svg"
 }
