@@ -1,15 +1,19 @@
 {
-  "id": "com.manddje.localthings",
+  "id": "com.manddje.ownthings",
   "version": "0.1.0",
   "compatibility": ">=12.11.0",
   "sdk": 3,
   "platforms": ["local"],
-  "name": { "en": "LocalThings for Homey", "nl": "LocalThings for Homey" },
+  "name": { "en": "OwnThings", "nl": "OwnThings" },
   "description": {
     "en": "Samsung appliances over your home network, without the cloud",
     "nl": "Samsung-apparaten via je thuisnetwerk, zonder de cloud"
   },
   "category": ["appliances"],
+  "tags": {
+    "en": ["samsung", "smartthings", "local", "washer", "dryer", "dishwasher", "fridge", "air conditioner", "tv", "soundbar"],
+    "nl": ["samsung", "smartthings", "lokaal", "wasmachine", "droger", "vaatwasser", "koelkast", "airco", "tv", "soundbar"]
+  },
   "brandColor": "#1F6FEB",
   "permissions": [],
   "images": {

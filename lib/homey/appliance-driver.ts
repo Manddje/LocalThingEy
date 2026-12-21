@@ -2,7 +2,7 @@ import { isIP } from 'node:net';
 
 import Homey from 'homey';
 
-import type { LocalThingsApp } from '../../app';
+import type { OwnThingsApp } from '../../app';
 import { discoverAppliances } from '../appliance/discovery';
 import { ApplianceIdentity, NoApplianceError, probe } from '../appliance/pairing';
 import { ApplianceType } from '../devices/common';
@@ -121,7 +121,7 @@ export abstract class ApplianceDriver extends Homey.Driver {
   }
 
   private async requestToken(host: string, signal: AbortSignal): Promise<string | undefined> {
-    const app = this.homey.app as unknown as LocalThingsApp;
+    const app = this.homey.app as unknown as OwnThingsApp;
     return obtainDeviceToken({
       host,
       credential: await app.getCredential(),
@@ -139,7 +139,7 @@ export abstract class ApplianceDriver extends Homey.Driver {
   }
 
   private async probe(request: ProbeRequest): Promise<object | NeedsToken> {
-    const app = this.homey.app as unknown as LocalThingsApp;
+    const app = this.homey.app as unknown as OwnThingsApp;
     const host = String(request.host ?? '').trim();
     if (isIP(host) === 0) throw new Error(this.homey.__('errors.invalid_host'));
     const token = String(request.token ?? '').trim();
@@ -245,7 +245,7 @@ export abstract class ApplianceDriver extends Homey.Driver {
   }
 
   private async probeLegacy(host: string, token: string): Promise<object> {
-    const app = this.homey.app as unknown as LocalThingsApp;
+    const app = this.homey.app as unknown as OwnThingsApp;
     const credential = await app.getCredential();
     const client = new LegacyClient({ host, credential, token });
     try {
