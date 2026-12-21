@@ -1,10 +1,16 @@
 {
   "pair": {
     "title": "Samsung-apparaat toevoegen",
-    "intro": "Vul het IP-adres van het apparaat in. Je vindt het in je router of in de SmartThings-app. Laat het apparaat in SmartThings geregistreerd staan.",
+    "intro": "De app zoekt op je netwerk naar Samsung-apparaten. Kies het jouwe, of vul het IP-adres in. Laat het apparaat in SmartThings geregistreerd staan.",
+    "searching": "Je netwerk wordt doorzocht. Dit duurt een paar seconden.",
+    "found_none": "Er is geen apparaat van dit type gevonden. Controleer of het aan staat en op hetzelfde netwerk zit als Homey, of vul hieronder het IP-adres in.",
+    "found_others": "Er zijn ook apparaten van een ander type gevonden. Voeg die toe onder hun eigen apparaattype.",
+    "already_added": "al toegevoegd",
+    "search_again": "Opnieuw zoeken",
+    "manual": "Staat het er niet bij? Vul dan zelf het IP-adres in. Je vindt het in je router of in de SmartThings-app.",
     "host": "IP-adres",
     "connect": "Verbinden",
-    "connecting": "Het apparaat wordt gezocht. Dit kan tot een minuut duren.",
+    "connecting": "Er wordt verbinding gemaakt met het apparaat. Dit kan tot een minuut duren.",
     "first_time": "De eerste keer leest de app een openbare code van Samsungs servers. Er wordt geen account gebruikt.",
     "psk_title": "Pre-shared key (geavanceerd)",
     "psk_intro": "Alleen voor apparaten die het certificaat van de app niet accepteren, zoals tv's en soundbars. De sleutel staat niet in de SmartThings-app; in de README staat hoe je er een krijgt. Hij wordt alleen voor dit apparaat op Homey bewaard.",
@@ -16,6 +22,7 @@
   "errors": {
     "invalid_host": "Vul een geldig IP-adres in.",
     "no_appliance": "Op dit adres antwoordde geen apparaat. Controleer het adres en of er niets anders lokaal mee verbonden is.",
+    "search_failed": "Het netwerk kon niet worden doorzocht. Vul het IP-adres in.",
     "wrong_type": "Dit is geen __expected__: het apparaat meldt __actual__.",
     "wrong_appliance": "Op dit adres antwoordt een ander apparaat.",
     "cloud_unreachable": "Samsungs servers waren niet bereikbaar voor de eenmalige code. Controleer de internetverbinding van Homey.",

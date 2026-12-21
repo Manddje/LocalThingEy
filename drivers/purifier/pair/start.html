@@ -4,6 +4,11 @@
   .lt-note { opacity: 0.7; font-size: 0.9em; }
   .lt-error { color: var(--homey-color-danger, #d00); margin-top: 1em; }
   .lt-psk summary { cursor: pointer; margin: 1em 0 0.5em; }
+  .lt-found { margin: 1em 0; }
+  .lt-found button { margin-bottom: 0.5em; }
+  .lt-item { display: block; width: 100%; height: auto; padding-top: 0.6em; padding-bottom: 0.6em; line-height: 1.3; text-align: left; }
+  .lt-item span, .lt-item small { display: block; }
+  .lt-item small { opacity: 0.7; font-weight: normal; }
 </style>
 
 <header class="homey-header">
@@ -11,7 +16,14 @@
   <p class="homey-subtitle" data-i18n="pair.intro"></p>
 </header>
 
+<div class="lt-found">
+  <div id="lt-list"></div>
+  <p class="lt-note" id="lt-search-status" data-i18n="pair.searching"></p>
+  <button class="homey-button-secondary-shadow-full" id="lt-search" type="button" hidden data-i18n="pair.search_again"></button>
+</div>
+
 <form class="homey-form" id="lt-form">
+  <p class="lt-note" data-i18n="pair.manual"></p>
   <div class="homey-form-group lt-field">
     <label class="homey-form-label" for="lt-host" data-i18n="pair.host"></label>
     <input class="homey-form-input" id="lt-host" type="text" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off" />
@@ -41,6 +53,7 @@
 <script type="application/javascript">
   (function () {
     var form = document.getElementById('lt-form');
+    var host = document.getElementById('lt-host');
     var button = document.getElementById('lt-connect');
     var status = document.getElementById('lt-status');
     var error = document.getElementById('lt-error');
@@ -48,18 +61,34 @@
     var pskReason = document.getElementById('lt-psk-reason');
     var pskIdentity = document.getElementById('lt-psk-identity');
     var pskKey = document.getElementById('lt-psk-key');
+    var list = document.getElementById('lt-list');
+    var searchStatus = document.getElementById('lt-search-status');
+    var searchButton = document.getElementById('lt-search');
+    // The appliance last chosen from the list, while its address is still in the field.
+    var picked = null;
+    var connecting = false;
 
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      var request = { host: document.getElementById('lt-host').value.trim() };
+    function setBusy(busy) {
+      connecting = busy;
+      status.hidden = !busy;
+      button.classList.toggle('is-loading', busy);
+      button.disabled = busy;
+      searchButton.disabled = busy;
+      Array.prototype.forEach.call(list.children, function (item) {
+        item.disabled = busy || item.dataset.added === 'true';
+      });
+    }
+
+    function connect() {
+      if (connecting) return;
+      var request = { host: host.value.trim() };
+      if (picked && picked.host === request.host) request.plaintextPort = picked.plaintextPort;
       if (psk.open && (pskIdentity.value.trim() || pskKey.value.trim())) {
         request.pskIdentity = pskIdentity.value.trim();
         request.pskKey = pskKey.value.trim();
       }
       error.hidden = true;
-      status.hidden = false;
-      button.classList.add('is-loading');
-      button.disabled = true;
+      setBusy(true);
 
       Homey.emit('probe', request)
         .then(function (result) {
@@ -80,10 +109,61 @@
           error.hidden = false;
         })
         .then(function () {
-          status.hidden = true;
-          button.classList.remove('is-loading');
-          button.disabled = false;
+          setBusy(false);
         });
+    }
+
+    function show(appliance) {
+      var item = document.createElement('button');
+      var title = document.createElement('span');
+      var detail = document.createElement('small');
+      item.type = 'button';
+      item.className = 'homey-button-secondary-shadow-full lt-item';
+      item.dataset.added = String(!!appliance.added);
+      item.disabled = connecting || !!appliance.added;
+      var details = [];
+      if (appliance.name) details.push(appliance.host);
+      if (appliance.added) details.push(Homey.__('pair.already_added'));
+      title.textContent = appliance.name || appliance.host;
+      detail.textContent = details.join(' · ');
+      item.appendChild(title);
+      if (details.length) item.appendChild(detail);
+      item.addEventListener('click', function () {
+        picked = appliance;
+        host.value = appliance.host;
+        connect();
+      });
+      list.appendChild(item);
+    }
+
+    function search() {
+      searchButton.hidden = true;
+      searchStatus.textContent = Homey.__('pair.searching');
+      searchStatus.hidden = false;
+      Homey.emit('search', {})
+        .then(function (result) {
+          var appliances = (result && result.appliances) || [];
+          var notes = [];
+          list.textContent = '';
+          appliances.forEach(show);
+          if (!appliances.length) notes.push(Homey.__('pair.found_none'));
+          if (result && result.others) notes.push(Homey.__('pair.found_others'));
+          searchStatus.textContent = notes.join(' ');
+          searchStatus.hidden = !notes.length;
+        })
+        .catch(function (err) {
+          searchStatus.textContent = (err && err.message) || Homey.__('errors.search_failed');
+        })
+        .then(function () {
+          searchButton.hidden = false;
+        });
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      connect();
     });
+    searchButton.addEventListener('click', search);
+    search();
   })();
 </script>

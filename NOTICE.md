@@ -15,7 +15,7 @@ come from LocalThings.
 
 <https://github.com/QuiteYellow/SmartThings-Local>, the source of the DTLS
 engine (certificate and pre-shared-key suites), the CoAP codec, the session
-rules and the plaintext discovery reads.
+rules, the plaintext discovery reads and the multicast discovery requests.
 
 Copyright (c) 2026 Jack Nagy
 

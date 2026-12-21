@@ -1,10 +1,16 @@
 {
   "pair": {
     "title": "Add a Samsung appliance",
-    "intro": "Enter the appliance's IP address. You can find it in your router or in the SmartThings app. Keep the appliance registered in SmartThings.",
+    "intro": "The app searches your network for Samsung appliances. Choose yours, or enter its IP address. Keep the appliance registered in SmartThings.",
+    "searching": "Searching your network. This takes a few seconds.",
+    "found_none": "No appliance of this type was found. Check that it is switched on and on the same network as Homey, or enter its IP address below.",
+    "found_others": "Devices of another type were found too. Add those under their own device type.",
+    "already_added": "already added",
+    "search_again": "Search again",
+    "manual": "Not listed? Enter the IP address yourself. You can find it in your router or in the SmartThings app.",
     "host": "IP address",
     "connect": "Connect",
-    "connecting": "Looking for the appliance. This can take up to a minute.",
+    "connecting": "Connecting to the appliance. This can take up to a minute.",
     "first_time": "The first time, the app reads a public identifier from Samsung's servers. No account is used.",
     "psk_title": "Pre-shared key (advanced)",
     "psk_intro": "Only for appliances that do not accept the app's certificate, such as TVs and soundbars. The key is not in the SmartThings app; see the README for how to get one. It is stored on Homey for this appliance only.",
@@ -16,6 +22,7 @@
   "errors": {
     "invalid_host": "Enter a valid IP address.",
     "no_appliance": "No appliance answered at this address. Check the address and that nothing else is connected to it locally.",
+    "search_failed": "Could not search the network. Enter the IP address instead.",
     "wrong_type": "This is not a __expected__: the appliance reports __actual__.",
     "wrong_appliance": "Another appliance answers at this address.",
     "cloud_unreachable": "Could not reach Samsung's servers for the one-time identifier. Check Homey's internet connection.",
