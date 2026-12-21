@@ -44,6 +44,7 @@ keeps a client certificate in `.probe/`.
 - `--mfl` offers `max_fragment_length`. Use it when the handshake times out
   and the appliance drops off Wi-Fi for a few seconds.
 - `--port 49154` skips the port search.
+- `--dump` writes everything the appliance reports to `.probe/dump-<ip>.json`, with personal and network details removed.
 - `--read /power/vs/0` reads one more resource.
 - `--observe /power/vs/0` prints changes as the appliance pushes them.
 
