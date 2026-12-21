@@ -4,6 +4,8 @@ Samsung appliances on Homey over the local network, with no cloud account.
 A Homey counterpart to [LocalThings](https://github.com/mbillow/localthings)
 for Home Assistant.
 
+[![Install the test version on Homey](https://img.shields.io/badge/Homey-Install%20the%20test%20version-1F6FEB?style=for-the-badge)](https://homey.app/a/com.manddje.ownthings/test/)
+
 **Status: the Homey app finds appliances on the network itself, or pairs by
 IP address, and has drivers for washing machines, dryers, dishwashers,
 refrigerators, air conditioners, air purifiers, TVs and soundbars. Reading
@@ -13,7 +15,10 @@ address, has not been tried against a real appliance.**
 
 ## Install on a Homey Pro
 
-Needs Node.js 18 or later and the [Homey CLI](https://apps.developer.homey.app/the-basics/getting-started/homey-cli)
+The easiest way is the [test version in the Homey App Store](https://homey.app/a/com.manddje.ownthings/test/):
+open the link, press Install and choose your Homey Pro.
+
+To install from this repository instead, you need Node.js 18 or later and the [Homey CLI](https://apps.developer.homey.app/the-basics/getting-started/homey-cli)
 on a computer in the same network as the Homey.
 
 ```bash
