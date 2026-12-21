@@ -1,0 +1,114 @@
+{
+  "triggers": [
+    {
+      "id": "washer_cycle_finished",
+      "title": {
+        "en": "The cycle finished",
+        "nl": "Het programma is klaar"
+      },
+      "args": [
+        {
+          "type": "device",
+          "name": "device",
+          "filter": "driver_id=washer"
+        }
+      ]
+    },
+    {
+      "id": "washer_cycle_started",
+      "title": {
+        "en": "A cycle started",
+        "nl": "Een programma is gestart"
+      },
+      "tokens": [
+        {
+          "name": "program",
+          "type": "string",
+          "title": {
+            "en": "Cycle",
+            "nl": "Programma"
+          },
+          "example": {
+            "en": "Eco 40-60",
+            "nl": "Eco 40-60"
+          }
+        }
+      ],
+      "args": [
+        {
+          "type": "device",
+          "name": "device",
+          "filter": "driver_id=washer"
+        }
+      ]
+    }
+  ],
+  "conditions": [
+    {
+      "id": "washer_child_lock_is_on",
+      "title": {
+        "en": "Child lock !{{is|is not}} on",
+        "nl": "Kinderslot !{{staat|staat niet}} aan"
+      },
+      "args": [
+        {
+          "type": "device",
+          "name": "device",
+          "filter": "driver_id=washer"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "washer_start",
+      "title": {
+        "en": "Start or resume the cycle",
+        "nl": "Start of hervat het programma"
+      },
+      "hint": {
+        "en": "Needs remote control (Smart Control) switched on at the machine.",
+        "nl": "Vereist dat bediening op afstand (Smart Control) op de machine aan staat."
+      },
+      "args": [
+        {
+          "type": "device",
+          "name": "device",
+          "filter": "driver_id=washer"
+        }
+      ]
+    },
+    {
+      "id": "washer_pause",
+      "title": {
+        "en": "Pause the cycle",
+        "nl": "Pauzeer het programma"
+      },
+      "hint": {
+        "en": "Needs remote control (Smart Control) switched on at the machine.",
+        "nl": "Vereist dat bediening op afstand (Smart Control) op de machine aan staat."
+      },
+      "args": [
+        {
+          "type": "device",
+          "name": "device",
+          "filter": "driver_id=washer"
+        }
+      ]
+    },
+    {
+      "id": "washer_stop",
+      "title": {
+        "en": "Stop the cycle",
+        "nl": "Stop het programma"
+      },
+      "args": [
+        {
+          "type": "device",
+          "name": "device",
+          "filter": "driver_id=washer"
+        }
+      ]
+    }
+  ]
+}

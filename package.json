@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "description": "Samsung appliances on Homey over the local network (OCF, CoAP over DTLS), without a cloud account.",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc -p tsconfig.check.json",
     "test": "node --import tsx --test test/*.test.ts",
     "probe": "tsx scripts/probe.ts"
   },
@@ -14,8 +16,10 @@
     "cbor-x": "^1.6.0"
   },
   "devDependencies": {
+    "@types/homey": "npm:homey-apps-sdk-v3-types@^1.8.4",
     "@types/node": "^22.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
-  }
+  },
+  "main": "app.js"
 }

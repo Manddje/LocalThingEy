@@ -4,9 +4,38 @@ Samsung appliances on Homey over the local network, with no cloud account.
 A Homey counterpart to [LocalThings](https://github.com/mbillow/localthings)
 for Home Assistant.
 
-**Status: the protocol layer works; the Homey app itself is not built yet.**
+**Status: the Homey app pairs by IP address and has one driver, for washing
+machines. It has not run on a Homey yet.**
+
+## Install on a Homey Pro
+
+Needs Node.js 18 or later and the [Homey CLI](https://apps.developer.homey.app/the-basics/getting-started/homey-cli)
+on a computer in the same network as the Homey.
+
+```bash
+npm install
+```
+
+```bash
+homey app install
+```
+
+Then add a device, choose LocalThings, Washing machine, and enter the
+appliance's IP address. Give the appliance a fixed address in your router,
+since the app finds it by that address. The first pairing contacts Samsung
+once, without an account, to make the client certificate.
+
+The washing machine shows its state, step, time remaining, progress, program,
+temperature, spin speed, rinses, child lock, remote control and its energy
+and water meters. Flow cards start, pause and stop a cycle and trigger when
+one starts or finishes. Starting and pausing need Smart Control switched on
+at the machine.
 
 ## What is here
+
+`app.ts`, `drivers/` and `lib/homey/` are the Homey app; `lib/appliance/` finds
+an appliance and keeps the connection up; `lib/devices/` turns what an
+appliance reports into Homey capabilities.
 
 `lib/protocol/` talks to an appliance the way the SmartThings app does on the
 local network: OCF, which is CoAP over DTLS 1.2 with CBOR bodies.

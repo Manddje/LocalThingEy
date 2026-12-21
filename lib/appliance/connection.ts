@@ -1,0 +1,210 @@
+/**
+ * One appliance's connection, kept alive: connect, read everything, follow
+ * pushed changes, poll as a fallback, and reconnect when the session drops.
+ *
+ * Appliances that support push send changes as they happen, but only while
+ * their own cloud connection is up, so everything is also re-read every 30
+ * seconds. Brief disconnects are normal for these appliances: the last
+ * values are kept and the appliance is reported unreachable only once a
+ * reconnect has failed too.
+ */
+import { EventEmitter } from 'node:events';
+
+import { ClientCredential, OcfClient } from '../protocol';
+import { connect, readIdentity } from './pairing';
+
+const POLL_INTERVAL_MS = 30000;
+const POLL_FAILURES_BEFORE_RECONNECT = 2;
+const RECONNECT_DELAYS_MS = [2000, 5000, 15000, 30000, 60000];
+
+export interface ConnectionOptions {
+  host: string;
+  port: number;
+  mfl: boolean;
+  credential: ClientCredential;
+  /** The appliance expected at this address. Another one is refused. */
+  deviceId: string;
+  /** Hosts of appliances added earlier, for the source-port scheme. */
+  earlierHosts?: readonly string[];
+  /** Resources to subscribe to, where the appliance has them. */
+  observeHrefs: readonly string[];
+  log?: (message: string) => void;
+}
+
+export type Resources = Record<string, unknown>;
+
+export interface ApplianceConnection {
+  /** Resources changed. `resources` is the whole current state. */
+  on(event: 'update', listener: (resources: Resources) => void): this;
+  on(event: 'available', listener: () => void): this;
+  on(event: 'unavailable', listener: (reason: string) => void): this;
+}
+
+export class WrongApplianceError extends Error {
+  constructor() {
+    super('Another appliance answered at this address');
+    this.name = 'WrongApplianceError';
+  }
+}
+
+export class ApplianceConnection extends EventEmitter {
+  private client: OcfClient | undefined;
+  private resources: Resources = {};
+  private stopped = true;
+  private available = false;
+  private failures = 0;
+  private attempt = 0;
+  private timer: NodeJS.Timeout | undefined;
+  private busy: Promise<void> = Promise.resolve();
+
+  constructor(private readonly options: ConnectionOptions) {
+    super();
+  }
+
+  get state(): Resources {
+    return this.resources;
+  }
+
+  start(): void {
+    if (!this.stopped) return;
+    this.stopped = false;
+    this.attempt = 0;
+    this.schedule(0);
+  }
+
+  async stop(): Promise<void> {
+    this.stopped = true;
+    clearTimeout(this.timer);
+    const client = this.client;
+    this.client = undefined;
+    await this.busy.catch(() => undefined);
+    await client?.close().catch(() => undefined);
+  }
+
+  /** Write properties to a resource, then show them without waiting for a poll. */
+  async write(href: string, body: Record<string, unknown>): Promise<void> {
+    const client = this.client;
+    if (!client) throw new Error('The appliance is not connected');
+    await this.serial(() => client.write(href, body).then(() => undefined));
+    this.merge(href, body);
+    this.emit('update', this.resources);
+  }
+
+  // -- lifecycle ----------------------------------------------------------
+
+  private schedule(delayMs: number): void {
+    clearTimeout(this.timer);
+    if (this.stopped) return;
+    this.timer = setTimeout(() => void this.tick(), delayMs);
+  }
+
+  private async tick(): Promise<void> {
+    if (this.stopped) return;
+    try {
+      if (!this.client) await this.serial(() => this.open());
+      else await this.serial(() => this.poll());
+      this.failures = 0;
+      this.attempt = 0;
+      this.setAvailable();
+      this.schedule(POLL_INTERVAL_MS);
+    } catch (error) {
+      if (this.stopped) return;
+      const reason = (error as Error).message;
+      this.log(`${this.client ? 'poll' : 'connect'} failed: ${reason}`);
+      if (this.client && ++this.failures < POLL_FAILURES_BEFORE_RECONNECT && !this.client.session.isClosed) {
+        return this.schedule(POLL_INTERVAL_MS);
+      }
+      const hadSession = this.client !== undefined;
+      await this.drop();
+      // A dropped session gets one quiet reconnect before the appliance is
+      // called unreachable.
+      if (!hadSession || error instanceof WrongApplianceError) this.setUnavailable(reason);
+      const delay = RECONNECT_DELAYS_MS[Math.min(this.attempt, RECONNECT_DELAYS_MS.length - 1)];
+      this.attempt += 1;
+      this.schedule(delay);
+    }
+  }
+
+  private async open(): Promise<void> {
+    const { options } = this;
+    const client = await connect(options);
+    try {
+      const identity = await readIdentity(client);
+      if (identity.deviceId !== options.deviceId) throw new WrongApplianceError();
+      const batch = await client.readBatch('/device/0');
+      if (Object.keys(batch).length === 0) throw new Error('The appliance reported no resources');
+      if (this.stopped) throw new Error('stopped');
+
+      this.resources = batch;
+      this.client = client;
+      client.onChange = (change) => {
+        if (this.client !== client || !change.value || typeof change.value !== 'object') return;
+        this.merge(change.href, change.value as Record<string, unknown>);
+        this.emit('update', this.resources);
+      };
+      client.session.on('close', (error) => {
+        if (this.client !== client || this.stopped) return;
+        this.log(`session closed: ${error?.message ?? 'by us'}`);
+        this.schedule(0); // the next tick notices and reconnects
+      });
+      for (const href of options.observeHrefs) {
+        if (href in batch) await client.observe(href);
+      }
+      this.emit('update', this.resources);
+    } catch (error) {
+      await client.close().catch(() => undefined);
+      throw error;
+    }
+  }
+
+  private async poll(): Promise<void> {
+    const client = this.client;
+    if (!client) return;
+    if (client.session.isClosed) throw new Error('the session closed');
+    const batch = await client.readBatch('/device/0');
+    // A short answer never removes a resource: one read cannot tell a lost
+    // resource from an incomplete reply.
+    for (const [href, rep] of Object.entries(batch)) this.resources = { ...this.resources, [href]: rep };
+    this.emit('update', this.resources);
+  }
+
+  private async drop(): Promise<void> {
+    const client = this.client;
+    this.client = undefined;
+    this.failures = 0;
+    await client?.close().catch(() => undefined);
+  }
+
+  // -- helpers --------------------------------------------------------------
+
+  /** One request sequence at a time: concurrent reads confuse the firmware. */
+  private serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.busy.catch(() => undefined).then(task);
+    this.busy = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  private merge(href: string, rep: Record<string, unknown>): void {
+    const previous = this.resources[href];
+    const base = previous && typeof previous === 'object' ? (previous as Record<string, unknown>) : {};
+    this.resources = { ...this.resources, [href]: { ...base, ...rep } };
+  }
+
+  private setAvailable(): void {
+    if (this.available) return;
+    this.available = true;
+    this.emit('available');
+  }
+
+  private setUnavailable(reason: string): void {
+    this.available = false;
+    this.emit('unavailable', reason);
+  }
+
+  private log(message: string): void {
+    this.options.log?.(message);
+  }
+}

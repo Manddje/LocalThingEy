@@ -1,0 +1,20 @@
+{
+  "type": "boolean",
+  "title": {
+    "en": "Child lock",
+    "nl": "Kinderslot"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "icon": "/assets/capabilities/lock.svg",
+  "insights": true,
+  "insightsTitleTrue": {
+    "en": "Child lock on",
+    "nl": "Kinderslot aan"
+  },
+  "insightsTitleFalse": {
+    "en": "Child lock off",
+    "nl": "Kinderslot uit"
+  }
+}

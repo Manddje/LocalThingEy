@@ -1,0 +1,20 @@
+{
+  "pair": {
+    "title": "Add a Samsung appliance",
+    "intro": "Enter the appliance's IP address. You can find it in your router or in the SmartThings app. Keep the appliance registered in SmartThings.",
+    "host": "IP address",
+    "connect": "Connect",
+    "connecting": "Looking for the appliance. This can take up to a minute.",
+    "first_time": "The first time, the app reads a public identifier from Samsung's servers. No account is used."
+  },
+  "errors": {
+    "invalid_host": "Enter a valid IP address.",
+    "no_appliance": "No appliance answered at this address. Check the address and that nothing else is connected to it locally.",
+    "wrong_type": "This is not a __expected__: the appliance reports __actual__.",
+    "wrong_appliance": "Another appliance answers at this address.",
+    "cloud_unreachable": "Could not reach Samsung's servers for the one-time identifier. Check Homey's internet connection.",
+    "not_connected": "The appliance is not connected.",
+    "remote_control_off": "Remote control is off at the appliance. Switch on Smart Control and try again.",
+    "refused": "The appliance refused the command (__code__)."
+  }
+}
