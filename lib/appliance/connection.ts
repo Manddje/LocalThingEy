@@ -10,7 +10,7 @@
  */
 import { EventEmitter } from 'node:events';
 
-import { ApplianceCredential, OcfClient } from '../protocol';
+import { ApplianceCredential, OcfClient, OcfResponseError } from '../protocol';
 import { connect, readIdentity } from './pairing';
 
 const POLL_INTERVAL_MS = 30000;
@@ -28,6 +28,8 @@ export interface ConnectionOptions {
   earlierHosts?: readonly string[];
   /** Resources to subscribe to, where the appliance has them. */
   observeHrefs: readonly string[];
+  /** Read these one by one instead of the `/device/0` collection. */
+  readHrefs?: readonly string[];
   log?: (message: string) => void;
 }
 
@@ -41,6 +43,17 @@ export interface ApplianceConnection {
   on(event: 'update', listener: (resources: Resources, full: boolean) => void): this;
   on(event: 'available', listener: () => void): this;
   on(event: 'unavailable', listener: (reason: string) => void): this;
+}
+
+/**
+ * AV boards can answer 2.04 to a command they refused, and say so in
+ * `controlResponse.result` (HW-Q950T, QN90A).
+ */
+export class ControlRefusedError extends Error {
+  constructor(readonly href: string) {
+    super(`${href} refused the command`);
+    this.name = 'ControlRefusedError';
+  }
 }
 
 export class WrongApplianceError extends Error {
@@ -68,6 +81,10 @@ export class ApplianceConnection extends EventEmitter {
     return this.resources;
   }
 
+  get connected(): boolean {
+    return this.client !== undefined && !this.client.session.isClosed;
+  }
+
   start(): void {
     if (!this.stopped) return;
     this.stopped = false;
@@ -88,7 +105,11 @@ export class ApplianceConnection extends EventEmitter {
   async write(href: string, body: Record<string, unknown>): Promise<void> {
     const client = this.client;
     if (!client) throw new Error('The appliance is not connected');
-    await this.serial(() => client.write(href, body).then(() => undefined));
+    const answer = await this.serial(() => client.write(href, body));
+    const control = answer && typeof answer === 'object' ? (answer as { controlResponse?: unknown }).controlResponse : undefined;
+    if (control && typeof control === 'object' && (control as { result?: unknown }).result === false) {
+      throw new ControlRefusedError(href);
+    }
     this.merge(href, body);
     this.emit('update', this.resources, false);
   }
@@ -134,7 +155,7 @@ export class ApplianceConnection extends EventEmitter {
     try {
       const identity = await readIdentity(client);
       if (identity.deviceId !== options.deviceId) throw new WrongApplianceError();
-      const batch = await client.readBatch('/device/0');
+      const batch = await this.readAll(client);
       if (Object.keys(batch).length === 0) throw new Error('The appliance reported no resources');
       if (this.stopped) throw new Error('stopped');
 
@@ -164,11 +185,35 @@ export class ApplianceConnection extends EventEmitter {
     const client = this.client;
     if (!client) return;
     if (client.session.isClosed) throw new Error('the session closed');
-    const batch = await client.readBatch('/device/0');
+    const batch = await this.readAll(client);
     // A short answer never removes a resource: one read cannot tell a lost
     // resource from an incomplete reply.
     for (const [href, rep] of Object.entries(batch)) this.resources = { ...this.resources, [href]: rep };
     this.emit('update', this.resources, true);
+  }
+
+  /** The collection, or each listed resource on boards without one. */
+  private async readAll(client: OcfClient): Promise<Resources> {
+    const hrefs = this.options.readHrefs;
+    if (!hrefs) return client.readBatch('/device/0');
+    const resources: Resources = {};
+    for (const href of hrefs) {
+      try {
+        const value = await client.read(href, { timeoutMs: 8000 });
+        if (value && typeof value === 'object') resources[href] = value;
+      } catch (error) {
+        // A resource this model lacks answers 4.04; silence means it is gone.
+        if (!(error instanceof OcfResponseError)) throw error;
+      }
+    }
+    return resources;
+  }
+
+  /** Try to connect now instead of at the next scheduled attempt. */
+  retryNow(): void {
+    if (this.stopped || this.client) return;
+    this.attempt = 0;
+    this.schedule(0);
   }
 
   private async drop(): Promise<void> {

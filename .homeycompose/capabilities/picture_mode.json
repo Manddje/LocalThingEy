@@ -1,0 +1,19 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Picture mode",
+    "nl": "Beeldmodus"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    {
+      "id": "standard",
+      "title": {
+        "en": "Standard",
+        "nl": "Standaard"
+      }
+    }
+  ]
+}

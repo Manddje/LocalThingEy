@@ -1,0 +1,78 @@
+{
+  "$extends": [
+    "appliance_readonly"
+  ],
+  "name": {
+    "en": "TV",
+    "nl": "Tv"
+  },
+  "class": "tv",
+  "capabilities": [
+    "onoff",
+    "volume_set",
+    "volume_mute",
+    "media_input",
+    "sound_mode",
+    "picture_mode"
+  ],
+  "capabilitiesOptions": {
+    "onoff": {
+      "setable": true,
+      "uiQuickAction": true,
+      "title": {
+        "en": "Turned on",
+        "nl": "Aan"
+      }
+    }
+  },
+  "settings": [
+    {
+      "type": "group",
+      "label": {
+        "en": "Connection",
+        "nl": "Verbinding"
+      },
+      "children": [
+        {
+          "id": "host",
+          "type": "text",
+          "label": {
+            "en": "IP address",
+            "nl": "IP-adres"
+          },
+          "value": "",
+          "hint": {
+            "en": "Change this when the TV got a new address. The app checks that the same TV answers there.",
+            "nl": "Pas dit aan als de tv een nieuw adres heeft gekregen. De app controleert of dezelfde tv daar antwoordt."
+          }
+        },
+        {
+          "id": "mac",
+          "type": "text",
+          "label": {
+            "en": "MAC address for turning on",
+            "nl": "MAC-adres voor aanzetten"
+          },
+          "value": "",
+          "hint": {
+            "en": "Optional. The app learns the TV's MAC addresses while it is on; fill this in only if turning on does not work. Turning on over Wi-Fi needs the TV setting Power On with Mobile.",
+            "nl": "Optioneel. De app leert de MAC-adressen van de tv terwijl hij aan staat; vul dit alleen in als aanzetten niet werkt. Aanzetten via wifi vraagt de tv-instelling Inschakelen met mobiel."
+          }
+        },
+        {
+          "id": "mfl",
+          "type": "checkbox",
+          "label": {
+            "en": "Use max_fragment_length",
+            "nl": "max_fragment_length gebruiken"
+          },
+          "value": false,
+          "hint": {
+            "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+            "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+          }
+        }
+      ]
+    }
+  ]
+}

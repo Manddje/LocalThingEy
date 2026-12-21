@@ -24,7 +24,10 @@
     "refused": "Het apparaat weigerde de opdracht (__code__).",
     "unsupported": "Dit apparaat ondersteunt dat niet.",
     "invalid_psk": "Vul de identiteit in als UUID en de sleutel als 32 of 64 hexadecimale tekens.",
-    "psk_refused": "Het apparaat accepteerde deze pre-shared key niet. Controleer de identiteit en de sleutel."
+    "psk_refused": "Het apparaat accepteerde deze pre-shared key niet. Controleer de identiteit en de sleutel.",
+    "control_refused": "Het apparaat weigerde de opdracht.",
+    "no_mac": "De tv staat uit en zijn MAC-adres is nog niet bekend. Zet hem een keer aan met de afstandsbediening terwijl de app verbonden is, of vul het MAC-adres in bij de apparaatinstellingen.",
+    "wake_failed": "Het Wake-on-LAN-pakket kon niet worden verstuurd."
   },
   "zones": {
     "fridge": "Koelkast",

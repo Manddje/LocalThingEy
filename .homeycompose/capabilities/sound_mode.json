@@ -1,0 +1,19 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Sound mode",
+    "nl": "Geluidsmodus"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    {
+      "id": "standard",
+      "title": {
+        "en": "Standard",
+        "nl": "Standaard"
+      }
+    }
+  ]
+}

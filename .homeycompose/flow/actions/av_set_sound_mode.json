@@ -1,0 +1,25 @@
+{
+  "title": {
+    "en": "Set the sound mode",
+    "nl": "Stel de geluidsmodus in"
+  },
+  "titleFormatted": {
+    "en": "Set the sound mode to [[mode]]",
+    "nl": "Stel de geluidsmodus in op [[mode]]"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=tv|soundbar"
+    },
+    {
+      "type": "autocomplete",
+      "name": "mode",
+      "title": {
+        "en": "Sound mode",
+        "nl": "Geluidsmodus"
+      }
+    }
+  ]
+}

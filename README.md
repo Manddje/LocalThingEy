@@ -5,9 +5,9 @@ A Homey counterpart to [LocalThings](https://github.com/mbillow/localthings)
 for Home Assistant.
 
 **Status: the Homey app pairs by IP address and has drivers for washing
-machines, dryers, dishwashers, refrigerators, air conditioners and air
-purifiers. Reading has been tried on one real washing machine; the app has not
-run on a Homey yet.**
+machines, dryers, dishwashers, refrigerators, air conditioners, air
+purifiers, TVs and soundbars. Reading has been tried on one real washing
+machine; the app has not run on a Homey yet.**
 
 ## Install on a Homey Pro
 
@@ -37,6 +37,8 @@ once, without an account, to make the client certificate.
 | Refrigerator | fridge and freezer temperature and setpoint, doors, rapid cooling and freezing, power, energy | setpoints, rapid cooling and freezing |
 | Air conditioner | on/off, mode, setpoint, temperature, humidity, fan speed, power, energy | on/off, mode, setpoint, fan speed |
 | Air purifier | on/off, fan mode, PM1, PM2.5, PM10, filter life, power, energy | on/off, fan mode |
+| TV | on/off, volume, mute, input, sound mode, picture mode | all of these; on by Wake-on-LAN |
+| Soundbar | on/off, volume, mute, playing, input, sound mode | all of these, plus next and previous track |
 
 Each device shows only what its appliance reports: after the first full read,
 capabilities it does not report are removed. Pickers offer only the modes and
@@ -48,10 +50,34 @@ Starting and pausing need Smart Control switched on at the appliance;
 stopping does not. The refrigerator, air conditioner and air purifier have
 Flow cards for their own controls and for a fridge door opening.
 
-Not yet: oven, range, cooktop, microwave, dehumidifier, robot vacuum, TV,
-soundbar; appliances with several units behind one address (multi-split air
+TVs and soundbars have Flow cards to switch input and sound mode (and picture
+mode on a TV), with the choices the device itself lists, and a condition on
+the input.
+
+Not yet: oven, range, cooktop, microwave, dehumidifier, robot vacuum;
+appliances with several units behind one address (multi-split air
 conditioners, ovens with two cavities); discrete-setpoint fridges; swing and
 the many per-model extras LocalThings exposes.
+
+## Pre-shared keys (TVs, soundbars, some appliances)
+
+Most appliances accept the app's own certificate. TVs, soundbars and some
+other appliances accept only a pre-shared key (PSK) that the SmartThings app
+created when it added them. The pairing screen notices this (the appliance
+says so in an unauthenticated resource, `/oic/sec/doxm`) and asks for the key,
+with the identity filled in where the appliance reports its owner UUID.
+
+The key is not shown anywhere in the SmartThings app. LocalThings documents
+the ways owners have read it so far (an iPhone backup, a patched Android app,
+rooted Android) in its
+[credential guide](https://github.com/mbillow/localthings/blob/main/docs/credential-acquisition.md).
+The identity is a UUID; the key is 32 or 64 hexadecimal characters. The key is
+stored on Homey for that one device.
+
+A TV that is off has no local connection at all. The app turns it on with
+Wake-on-LAN, using the MAC addresses the TV reported while it was on, or one
+you enter in the device settings. Over Wi-Fi this needs the TV setting
+*Power On with Mobile*.
 
 ## What is here
 
@@ -64,17 +90,18 @@ local network: OCF, which is CoAP over DTLS 1.2 with CBOR bodies.
 
 | File | What it does |
 |---|---|
-| `dtls.ts` | DTLS 1.2 client for the one ciphersuite the appliances speak, with a client certificate and optional `max_fragment_length`. Node.js has no DTLS, so this is written on `node:crypto`. |
+| `dtls.ts` | DTLS 1.2 client for the two ciphersuites the appliances speak: ECDHE-ECDSA with a client certificate, and ECDHE-PSK with a pre-shared key. Optional `max_fragment_length`. Node.js has no DTLS, so this is written on `node:crypto`. |
 | `channel.ts` | Runs that client on a UDP socket: handshake, retransmission, source port. |
 | `coap.ts` | CoAP encoding, decoding and block-wise reassembly. |
 | `session.ts` | Requests, pacing, observe (push) and block-wise reads on one session. |
 | `credentials.ts` | Reads the public UUID from Samsung's cloud once and mints the client certificate. |
 | `ocf.ts` | Read, write and observe resources as plain objects. |
+| `plaintext.ts` | Unauthenticated CoAP reads: which credential an appliance takes, and the ports it advertises. |
 
 It has no native modules and one runtime dependency (`cbor-x`).
 
-Not ported yet: pre-shared-key appliances, Block1 uploads (bodies over 1024
-bytes), and the older HTTPS interface on TCP 8888.
+Not ported yet: Block1 uploads (bodies over 1024 bytes) and the older HTTPS
+interface on TCP 8888.
 
 ## Try it against an appliance
 
@@ -98,6 +125,11 @@ keeps a client certificate in `.probe/`.
 - `--dump` writes everything the appliance reports to `.probe/dump-<ip>.json`, with personal and network details removed.
 - `--read /power/vs/0` reads one more resource.
 - `--observe /power/vs/0` prints changes as the appliance pushes them.
+- `--psk-identity <uuid>` connects with a pre-shared key instead; put the key
+  in the `LT_PSK_KEY` environment variable rather than on the command line.
+
+It also prints what the appliance says about its credential (`sct`: 1 means
+a pre-shared key, 8 a certificate) and the ports it advertises.
 
 An appliance accepts one local connection at a time, so stop anything else
 that holds one, such as LocalThings in Home Assistant.
