@@ -1852,7 +1852,8 @@
             "nl": "HDMI 1"
           }
         }
-      ]
+      ],
+      "icon": "/assets/capabilities/input.svg"
     },
     "picture_mode": {
       "type": "enum",
@@ -1871,7 +1872,8 @@
             "nl": "Standaard"
           }
         }
-      ]
+      ],
+      "icon": "/assets/capabilities/picture.svg"
     },
     "power_cool": {
       "type": "boolean",
@@ -2057,7 +2059,8 @@
             "nl": "Standaard"
           }
         }
-      ]
+      ],
+      "icon": "/assets/capabilities/sound.svg"
     },
     "spin_level": {
       "type": "string",

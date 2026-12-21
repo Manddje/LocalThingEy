@@ -15,5 +15,6 @@
         "nl": "HDMI 1"
       }
     }
-  ]
+  ],
+  "icon": "/assets/capabilities/input.svg"
 }
