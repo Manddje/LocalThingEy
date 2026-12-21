@@ -1,0 +1,29 @@
+{
+  "title": {
+    "en": "Set the fan speed",
+    "nl": "Stel de ventilatorstand in"
+  },
+  "titleFormatted": {
+    "en": "Set the fan speed to [[speed]]",
+    "nl": "Stel de ventilatorstand in op [[speed]]"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=aircon"
+    },
+    {
+      "type": "autocomplete",
+      "name": "speed",
+      "title": {
+        "en": "Fan speed",
+        "nl": "Ventilatorstand"
+      },
+      "placeholder": {
+        "en": "Auto",
+        "nl": "Auto"
+      }
+    }
+  ]
+}

@@ -105,6 +105,69 @@
     "conditions": [
       {
         "title": {
+          "en": "The mode !{{is|is not}}",
+          "nl": "De modus !{{is|is niet}}"
+        },
+        "titleFormatted": {
+          "en": "The mode !{{is|is not}} [[mode]]",
+          "nl": "De modus !{{is|is niet}} [[mode]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=aircon"
+          },
+          {
+            "type": "dropdown",
+            "name": "mode",
+            "title": {
+              "en": "Mode",
+              "nl": "Modus"
+            },
+            "values": [
+              {
+                "id": "auto",
+                "title": {
+                  "en": "Auto",
+                  "nl": "Automatisch"
+                }
+              },
+              {
+                "id": "cool",
+                "title": {
+                  "en": "Cool",
+                  "nl": "Koelen"
+                }
+              },
+              {
+                "id": "dry",
+                "title": {
+                  "en": "Dry",
+                  "nl": "Drogen"
+                }
+              },
+              {
+                "id": "fan",
+                "title": {
+                  "en": "Fan",
+                  "nl": "Ventileren"
+                }
+              },
+              {
+                "id": "heat",
+                "title": {
+                  "en": "Heat",
+                  "nl": "Verwarmen"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "ac_mode_is"
+      },
+      {
+        "title": {
           "en": "Child lock !{{is|is not}} on",
           "nl": "Kinderslot !{{staat|staat niet}} aan"
         },
@@ -175,6 +238,103 @@
       }
     ],
     "actions": [
+      {
+        "title": {
+          "en": "Set the fan speed",
+          "nl": "Stel de ventilatorstand in"
+        },
+        "titleFormatted": {
+          "en": "Set the fan speed to [[speed]]",
+          "nl": "Stel de ventilatorstand in op [[speed]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=aircon"
+          },
+          {
+            "type": "autocomplete",
+            "name": "speed",
+            "title": {
+              "en": "Fan speed",
+              "nl": "Ventilatorstand"
+            },
+            "placeholder": {
+              "en": "Auto",
+              "nl": "Auto"
+            }
+          }
+        ],
+        "id": "ac_set_fan_speed"
+      },
+      {
+        "title": {
+          "en": "Set the mode",
+          "nl": "Stel de modus in"
+        },
+        "titleFormatted": {
+          "en": "Set the mode to [[mode]]",
+          "nl": "Stel de modus in op [[mode]]"
+        },
+        "hint": {
+          "en": "Turns the unit on when it is off.",
+          "nl": "Zet het apparaat aan als het uit staat."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=aircon"
+          },
+          {
+            "type": "dropdown",
+            "name": "mode",
+            "title": {
+              "en": "Mode",
+              "nl": "Modus"
+            },
+            "values": [
+              {
+                "id": "auto",
+                "title": {
+                  "en": "Auto",
+                  "nl": "Automatisch"
+                }
+              },
+              {
+                "id": "cool",
+                "title": {
+                  "en": "Cool",
+                  "nl": "Koelen"
+                }
+              },
+              {
+                "id": "dry",
+                "title": {
+                  "en": "Dry",
+                  "nl": "Drogen"
+                }
+              },
+              {
+                "id": "fan",
+                "title": {
+                  "en": "Fan",
+                  "nl": "Ventileren"
+                }
+              },
+              {
+                "id": "heat",
+                "title": {
+                  "en": "Heat",
+                  "nl": "Verwarmen"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "ac_set_mode"
+      },
       {
         "title": {
           "en": "Pause the program",
@@ -351,6 +511,92 @@
     ]
   },
   "drivers": [
+    {
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/aircon/assets/images/small.png",
+        "large": "/drivers/aircon/assets/images/large.png",
+        "xlarge": "/drivers/aircon/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start"
+        }
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "setable": true,
+          "uiQuickAction": true,
+          "title": {
+            "en": "Turned on",
+            "nl": "Aan"
+          }
+        },
+        "target_temperature": {
+          "min": 16,
+          "max": 30,
+          "step": 1
+        }
+      },
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "host",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
+                "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+              }
+            },
+            {
+              "id": "mfl",
+              "type": "checkbox",
+              "label": {
+                "en": "Use max_fragment_length",
+                "nl": "max_fragment_length gebruiken"
+              },
+              "value": false,
+              "hint": {
+                "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+                "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+              }
+            }
+          ]
+        }
+      ],
+      "name": {
+        "en": "Air conditioner",
+        "nl": "Airco"
+      },
+      "class": "airconditioning",
+      "capabilities": [
+        "onoff",
+        "ac_mode",
+        "target_temperature",
+        "measure_temperature",
+        "measure_humidity",
+        "ac_fan_speed",
+        "measure_power",
+        "meter_power"
+      ],
+      "id": "aircon"
+    },
     {
       "platforms": [
         "local"
@@ -810,6 +1056,116 @@
     }
   ],
   "capabilities": {
+    "ac_fan_speed": {
+      "type": "enum",
+      "title": {
+        "en": "Fan speed",
+        "nl": "Ventilatorstand"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capabilities/fan.svg",
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "en": "Auto",
+            "nl": "Automatisch"
+          }
+        },
+        {
+          "id": "1",
+          "title": {
+            "en": "Level 1",
+            "nl": "Stand 1"
+          }
+        },
+        {
+          "id": "2",
+          "title": {
+            "en": "Level 2",
+            "nl": "Stand 2"
+          }
+        },
+        {
+          "id": "3",
+          "title": {
+            "en": "Level 3",
+            "nl": "Stand 3"
+          }
+        },
+        {
+          "id": "4",
+          "title": {
+            "en": "Level 4",
+            "nl": "Stand 4"
+          }
+        },
+        {
+          "id": "5",
+          "title": {
+            "en": "Level 5",
+            "nl": "Stand 5"
+          }
+        },
+        {
+          "id": "6",
+          "title": {
+            "en": "Level 6",
+            "nl": "Stand 6"
+          }
+        }
+      ]
+    },
+    "ac_mode": {
+      "type": "enum",
+      "title": {
+        "en": "Mode",
+        "nl": "Modus"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "icon": "/assets/capabilities/mode.svg",
+      "values": [
+        {
+          "id": "auto",
+          "title": {
+            "en": "Auto",
+            "nl": "Automatisch"
+          }
+        },
+        {
+          "id": "cool",
+          "title": {
+            "en": "Cool",
+            "nl": "Koelen"
+          }
+        },
+        {
+          "id": "dry",
+          "title": {
+            "en": "Dry",
+            "nl": "Drogen"
+          }
+        },
+        {
+          "id": "fan",
+          "title": {
+            "en": "Fan",
+            "nl": "Ventileren"
+          }
+        },
+        {
+          "id": "heat",
+          "title": {
+            "en": "Heat",
+            "nl": "Verwarmen"
+          }
+        }
+      ]
+    },
     "child_lock": {
       "type": "boolean",
       "title": {

@@ -1,0 +1,62 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Fan speed",
+    "nl": "Ventilatorstand"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "icon": "/assets/capabilities/fan.svg",
+  "values": [
+    {
+      "id": "auto",
+      "title": {
+        "en": "Auto",
+        "nl": "Automatisch"
+      }
+    },
+    {
+      "id": "1",
+      "title": {
+        "en": "Level 1",
+        "nl": "Stand 1"
+      }
+    },
+    {
+      "id": "2",
+      "title": {
+        "en": "Level 2",
+        "nl": "Stand 2"
+      }
+    },
+    {
+      "id": "3",
+      "title": {
+        "en": "Level 3",
+        "nl": "Stand 3"
+      }
+    },
+    {
+      "id": "4",
+      "title": {
+        "en": "Level 4",
+        "nl": "Stand 4"
+      }
+    },
+    {
+      "id": "5",
+      "title": {
+        "en": "Level 5",
+        "nl": "Stand 5"
+      }
+    },
+    {
+      "id": "6",
+      "title": {
+        "en": "Level 6",
+        "nl": "Stand 6"
+      }
+    }
+  ]
+}

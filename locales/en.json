@@ -15,7 +15,8 @@
     "cloud_unreachable": "Could not reach Samsung's servers for the one-time identifier. Check Homey's internet connection.",
     "not_connected": "The appliance is not connected.",
     "remote_control_off": "Remote control is off at the appliance. Switch on Smart Control and try again.",
-    "refused": "The appliance refused the command (__code__)."
+    "refused": "The appliance refused the command (__code__).",
+    "unsupported": "This appliance does not support that."
   },
   "zones": {
     "fridge": "Fridge",
