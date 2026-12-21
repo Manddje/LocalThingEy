@@ -10,7 +10,8 @@
     "build": "tsc",
     "typecheck": "tsc -p tsconfig.check.json",
     "test": "node --import tsx --test test/*.test.ts",
-    "probe": "tsx scripts/probe.ts"
+    "probe": "tsx scripts/probe.ts",
+    "legacy": "tsx scripts/legacy.ts"
   },
   "dependencies": {
     "cbor-x": "^1.6.0"

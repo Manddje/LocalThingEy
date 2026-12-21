@@ -5,6 +5,10 @@ import Homey from 'homey';
 import type { LocalThingsApp } from '../../app';
 import { ApplianceIdentity, NoApplianceError, probe } from '../appliance/pairing';
 import { ApplianceType } from '../devices/common';
+import { LegacyClient, LegacyHttpError, TokenRejectedError } from '../legacy/client';
+import { LEGACY_PORT, request as legacyRequest } from '../legacy/https';
+import { CallbackCertificateRejectedError, CallbackPortUnavailableError, obtainDeviceToken } from '../legacy/token';
+import { OCF_TYPES } from '../legacy/translate';
 import {
   ApplianceCredential,
   CredentialHint,
@@ -20,7 +24,23 @@ interface ProbeRequest {
   host?: string;
   pskIdentity?: string;
   pskKey?: string;
+  /** A device token for an appliance on the 8888 bridge. */
+  token?: string;
 }
+
+/** Asks the pair view for a device token: the appliance answers on 8888 only. */
+interface NeedsToken {
+  needsToken: true;
+}
+
+/** A token request running in the background of a pairing session. */
+interface TokenRequest {
+  state: 'waiting' | 'done' | 'failed';
+  token?: string;
+  error?: string;
+}
+
+const TOKEN_TIMEOUT_MS = 90000;
 
 /** Asks the pair view for a pre-shared key, with the owner UUID when doxm has one. */
 interface NeedsPsk {
@@ -35,13 +55,52 @@ export abstract class ApplianceDriver extends Homey.Driver {
   protected abstract readonly type: ApplianceType;
 
   override async onPair(session: Parameters<Homey.Driver['onPair']>[0]): Promise<void> {
+    let tokenRequest: TokenRequest | undefined;
+    const abort = new AbortController();
     session.setHandler('probe', async (request: ProbeRequest) => this.probe(request ?? {}));
+    // Getting a token waits for the owner at the appliance, longer than one
+    // call to the pair view may take, so it runs in the background and the
+    // view asks how it is going.
+    session.setHandler('legacy_token_start', async (request: { host?: string }) => {
+      if (tokenRequest?.state === 'waiting') return tokenRequest;
+      const host = String(request?.host ?? '').trim();
+      if (isIP(host) === 0) throw new Error(this.homey.__('errors.invalid_host'));
+      const current: TokenRequest = { state: 'waiting' };
+      tokenRequest = current;
+      void this.requestToken(host, abort.signal).then(
+        (token) => Object.assign(current, token ? { state: 'done', token } : { state: 'failed', error: this.homey.__('errors.token_timeout') }),
+        (error: Error) => Object.assign(current, { state: 'failed', error: this.tokenError(error) }),
+      );
+      return current;
+    });
+    session.setHandler('legacy_token_status', async () => tokenRequest ?? { state: 'failed' });
+    session.setHandler('disconnect', async () => abort.abort());
   }
 
-  private async probe(request: ProbeRequest): Promise<object> {
+  private async requestToken(host: string, signal: AbortSignal): Promise<string | undefined> {
+    const app = this.homey.app as unknown as LocalThingsApp;
+    return obtainDeviceToken({
+      host,
+      credential: await app.getCredential(),
+      timeoutMs: TOKEN_TIMEOUT_MS,
+      signal,
+      log: (message) => this.log(`${host}: ${message}`),
+    });
+  }
+
+  private tokenError(error: Error): string {
+    if (error instanceof CallbackPortUnavailableError) return this.homey.__('errors.token_port');
+    if (error instanceof CallbackCertificateRejectedError) return this.homey.__('errors.token_certificate');
+    this.error('Token request failed', error);
+    return error.message;
+  }
+
+  private async probe(request: ProbeRequest): Promise<object | NeedsToken> {
     const app = this.homey.app as unknown as LocalThingsApp;
     const host = String(request.host ?? '').trim();
     if (isIP(host) === 0) throw new Error(this.homey.__('errors.invalid_host'));
+    const token = String(request.token ?? '').trim();
+    if (token) return this.probeLegacy(host, token);
 
     let psk: PskSecret | undefined;
     if (request.pskIdentity || request.pskKey) {
@@ -72,6 +131,10 @@ export abstract class ApplianceDriver extends Homey.Driver {
       }
     }
 
+    // Nothing answered in plaintext: an older appliance may serve only 8888.
+    const silent = hint.sct === undefined && advertised.length === 0;
+    if (!psk && silent && (await this.answersOnLegacyPort(host, credential))) return { needsToken: true };
+
     const addedAt = Date.now();
     let identity: ApplianceIdentity;
     try {
@@ -85,6 +148,7 @@ export abstract class ApplianceDriver extends Homey.Driver {
     } catch (error) {
       if (!(error instanceof NoApplianceError)) throw error;
       if (psk) throw new Error(this.homey.__('errors.psk_refused'));
+      if (!silent && (await this.answersOnLegacyPort(host, credential))) return { needsToken: true };
       // A certificate that is refused everywhere may mean the device wants a PSK.
       return this.needsPsk(hint, false);
     }
@@ -100,6 +164,55 @@ export abstract class ApplianceDriver extends Homey.Driver {
       data: { id: identity.deviceId },
       store: { port: identity.port, addedAt, ...(psk ? { psk } : {}) },
       settings: { host, mfl: identity.mfl },
+    };
+  }
+
+  /** Whether the 8888 bridge serves at this address, for an appliance type it carries. */
+  private async answersOnLegacyPort(host: string, credential: ApplianceCredential): Promise<boolean> {
+    if (!Object.values(OCF_TYPES).includes(this.type.deviceType) || !('certPem' in credential)) return false;
+    try {
+      // Without a token the bridge answers 401; any HTTP answer will do.
+      const response = await legacyRequest({
+        host,
+        port: LEGACY_PORT,
+        method: 'GET',
+        path: '/devices/0',
+        credential,
+        timeoutMs: 6000,
+      });
+      this.log(`${host}:${LEGACY_PORT} answered ${response.status}`);
+      return true;
+    } catch (error) {
+      this.log(`${host}:${LEGACY_PORT}: ${(error as Error).message}`);
+      return false;
+    }
+  }
+
+  private async probeLegacy(host: string, token: string): Promise<object> {
+    const app = this.homey.app as unknown as LocalThingsApp;
+    const credential = await app.getCredential();
+    const client = new LegacyClient({ host, credential, token });
+    try {
+      await client.readAll();
+    } catch (error) {
+      if (error instanceof TokenRejectedError) throw new Error(this.homey.__('errors.token_rejected'));
+      if (error instanceof LegacyHttpError && error.remoteControlOff) {
+        throw new Error(this.homey.__('errors.remote_control_off'));
+      }
+      this.log(`${host}:${LEGACY_PORT}: ${(error as Error).message}`);
+      throw new Error(this.homey.__('errors.no_appliance'));
+    }
+    const identity = client.identity();
+    if (!identity.types.includes(this.type.deviceType)) {
+      const actual = identity.types.join(', ') || client.deviceType || '?';
+      throw new Error(this.homey.__('errors.wrong_type', { expected: this.homey.__(this.manifest.name), actual }));
+    }
+    this.log(`Found ${identity.model} at ${host}:${LEGACY_PORT}`);
+    return {
+      name: identity.model ? `Samsung ${identity.model}` : this.homey.__(this.manifest.name),
+      data: { id: identity.deviceId },
+      store: { transport: 'legacy', port: LEGACY_PORT, token, addedAt: Date.now() },
+      settings: { host, mfl: false },
     };
   }
 
