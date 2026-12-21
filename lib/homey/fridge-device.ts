@@ -1,4 +1,4 @@
-import { Zone, rapidCommand, setpointCommand, setpointRange } from '../devices/fridge';
+import { Zone, rapidCommand, setpointCommand, setpointRange, setpointTarget } from '../devices/fridge';
 import { ApplianceDevice, Values } from './appliance-device';
 import type { Resources } from '../devices/common';
 
@@ -8,8 +8,8 @@ const ZONES: Zone[] = ['fridge', 'freezer'];
 export abstract class FridgeDevice extends ApplianceDevice {
   protected override setters(): Record<string, (value: never) => Promise<void>> {
     return {
-      'target_temperature.fridge': (value: number) => this.setTarget('fridge', value),
-      'target_temperature.freezer': (value: number) => this.setTarget('freezer', value),
+      'target_temperature.fridge': async (value: number) => void (await this.setTarget('fridge', value)),
+      'target_temperature.freezer': async (value: number) => void (await this.setTarget('freezer', value)),
       power_cool: (on: boolean) => this.setRapid('fridge', on),
       power_freeze: (on: boolean) => this.setRapid('freezer', on),
     };
@@ -28,8 +28,9 @@ export abstract class FridgeDevice extends ApplianceDevice {
   }
 
   async setTargetFromFlow(zone: Zone, value: number): Promise<void> {
-    await this.setTarget(zone, value);
-    await this.setCapabilityValue(`target_temperature.${zone}`, value).catch(this.error);
+    // What the appliance was set to, which is `value` in whole degrees.
+    const applied = await this.setTarget(zone, value);
+    await this.setCapabilityValue(`target_temperature.${zone}`, applied).catch(this.error);
   }
 
   async setRapidFromFlow(zone: Zone, on: boolean): Promise<void> {
@@ -52,10 +53,17 @@ export abstract class FridgeDevice extends ApplianceDevice {
     }
   }
 
-  private async setTarget(zone: Zone, value: number): Promise<void> {
-    const command = this.resources && setpointCommand(this.resources, zone, value);
-    if (!command) throw new Error(this.homey.__('errors.not_connected'));
+  /** Set a compartment, and return the temperature it was set to. */
+  private async setTarget(zone: Zone, value: number): Promise<number> {
+    if (!this.connected || !this.resources) throw new Error(this.homey.__('errors.not_connected'));
+    const target = setpointTarget(this.resources, zone, value);
+    const command = setpointCommand(this.resources, zone, value);
+    if (!target || !command) throw new Error(this.homey.__('errors.unsupported'));
+    if (!target.allowed) {
+      throw new Error(this.homey.__('errors.out_of_range', { min: target.min ?? '', max: target.max ?? '' }));
+    }
     await this.command(command.href, command.body, { needsRemoteControl: false });
+    return target.celsius;
   }
 
   private async setRapid(zone: Zone, on: boolean): Promise<void> {

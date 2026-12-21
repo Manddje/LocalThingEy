@@ -5,7 +5,7 @@ import Homey from 'homey';
 import type { OwnThingsApp } from '../../app';
 import { ApplianceConnection, ControlRefusedError, Resources, WrongApplianceError } from '../appliance/connection';
 import { relocation } from '../appliance/discovery';
-import { ApplianceType, Values, remoteControlEnabled } from '../devices/common';
+import { ApplianceType, Values, capabilityChanges, remoteControlEnabled } from '../devices/common';
 import { LegacyHttpError, TokenRejectedError, UntranslatableWriteError } from '../legacy/client';
 import { OcfResponseError, PLAINTEXT_PORTS, PskSecret, advertisedPorts, formatCode } from '../protocol';
 
@@ -183,22 +183,24 @@ export abstract class ApplianceDevice extends Homey.Device {
   private async syncCapabilities(values: Values, full: boolean): Promise<void> {
     const absent = new Set((this.getStoreValue('absentCapabilities') as string[] | null) ?? []);
     let changed = false;
-    for (const capability of this.declared) {
-      if (capability in values && !this.hasCapability(capability)) {
-        await this.addCapability(capability);
-        changed = absent.delete(capability) || changed;
-      }
+    const prune = full && this.getStoreValue('capabilitySync') !== CAPABILITY_SYNC;
+    const { add, remove } = capabilityChanges(
+      this.declared,
+      (capability) => this.hasCapability(capability),
+      values,
+      this.type.buttons,
+      prune,
+    );
+    for (const capability of add) {
+      await this.addCapability(capability);
+      changed = absent.delete(capability) || changed;
     }
-    if (full && this.getStoreValue('capabilitySync') !== CAPABILITY_SYNC) {
-      for (const capability of this.declared) {
-        if (!(capability in values) && this.hasCapability(capability)) {
-          await this.removeCapability(capability);
-          absent.add(capability);
-          changed = true;
-        }
-      }
-      await this.setStoreValue('capabilitySync', CAPABILITY_SYNC);
+    for (const capability of remove) {
+      await this.removeCapability(capability);
+      absent.add(capability);
+      changed = true;
     }
+    if (prune) await this.setStoreValue('capabilitySync', CAPABILITY_SYNC);
     if (changed) await this.setStoreValue('absentCapabilities', [...absent]);
     this.listen();
   }

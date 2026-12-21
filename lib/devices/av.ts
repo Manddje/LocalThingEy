@@ -253,6 +253,7 @@ export const SOUNDBAR: ApplianceType = {
     ...MEDIA_LAYOUTS.map((layout) => layout.playback),
   ],
   map: (resources) => mapSoundbar(resources),
+  buttons: { speaker_next: 'speaker_playing', speaker_prev: 'speaker_playing' },
 };
 
 // -- both -----------------------------------------------------------------

@@ -18,6 +18,7 @@ import {
   volumeCommand,
 } from '../lib/devices/av';
 import { magicPacket } from '../lib/appliance/wol';
+import { capabilityChanges } from '../lib/devices/common';
 import { localthings, patch } from './fixtures';
 
 /** Only the hrefs the type reads, as the connection would see them. */
@@ -145,4 +146,24 @@ test('soundbar commands follow what the bar advertises', () => {
     href: '/capability/mediaTrackControl/main/0',
     body: { modes: ['next'] },
   });
+});
+
+test('the track buttons stay with a bar that plays, and return to one that lost them', () => {
+  const declared = ['onoff', 'speaker_playing', 'speaker_next', 'speaker_prev', 'sound_mode', 'media_input'];
+  const values = mapSoundbar(read('soundbar_s61b_device', SOUNDBAR.readHrefs));
+  assert.ok('speaker_playing' in values);
+  const changes = (has: string[], prune: boolean, reported = values) =>
+    capabilityChanges(declared, (capability) => has.includes(capability), reported, SOUNDBAR.buttons, prune);
+
+  const dropped = changes(declared, true).remove;
+  assert.equal(dropped.includes('speaker_next') || dropped.includes('speaker_prev'), false);
+  assert.deepEqual(dropped, declared.filter((capability) => !(capability in values) && !capability.startsWith('speaker_')));
+  // An earlier version removed them at the first full read.
+  assert.deepEqual(changes(['onoff', 'speaker_playing'], false).add.filter((c) => c.startsWith('speaker_')), [
+    'speaker_next',
+    'speaker_prev',
+  ]);
+  // A bar without playback has no buttons either, and nothing goes outside the first full read.
+  assert.deepEqual(changes(declared, true, { onoff: true }).remove, declared.slice(1));
+  assert.deepEqual(changes(declared, false, { onoff: true }).remove, []);
 });

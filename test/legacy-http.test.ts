@@ -150,6 +150,16 @@ test('parses the bridge’s headers, chunked bodies and all', () => {
   assert.throws(() => parseResponse(Buffer.from('SSH-2.0\r\n\r\n')), /not an HTTP response/);
 });
 
+test('a chunk size that is not a plain hex number ends the body', () => {
+  const head = 'HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n';
+  for (const size of ['-ffff', '-1', '0x3', 'zz', '', '1ffffffff']) {
+    const response = parseResponse(Buffer.from(`${head}3\r\nabc\r\n${size}\r\nde\r\n0\r\n\r\n`));
+    assert.equal(response.body.toString(), 'abc', size);
+  }
+  // A chunk cut short gives what arrived.
+  assert.equal(parseResponse(Buffer.from(`${head}ff\r\nabc`)).body.toString(), 'abc');
+});
+
 test('speaks TLS 1.0 with the client certificate', async () => {
   const response = await request({ host: '127.0.0.1', port: bridge.port, method: 'GET', path: '/devices/0', credential });
   assert.equal(response.status, 401);

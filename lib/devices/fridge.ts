@@ -127,6 +127,29 @@ export function mapFridge(resources: Resources): Values {
   return out;
 }
 
+/**
+ * What a compartment is really set to when asked for `target` °C: the
+ * appliance takes whole degrees of its own unit, within its own range.
+ * Undefined without a setpoint.
+ */
+export function setpointTarget(
+  resources: Resources,
+  zone: Zone,
+  target: number,
+): { value: number; celsius: number; allowed: boolean; min?: number; max?: number } | undefined {
+  const temperature = zoneTemperature(resources, zone);
+  if (!temperature || temperature.desired === undefined || !Number.isFinite(target)) return undefined;
+  const { fahrenheit, minimum, maximum } = temperature;
+  const value = Math.round(fahrenheit ? (target * 9) / 5 + 32 : target);
+  return {
+    value,
+    celsius: toCelsius(value, fahrenheit),
+    allowed: (minimum === undefined || value >= minimum) && (maximum === undefined || value <= maximum),
+    min: minimum === undefined ? undefined : toCelsius(minimum, fahrenheit),
+    max: maximum === undefined ? undefined : toCelsius(maximum, fahrenheit),
+  };
+}
+
 /** The write that sets a compartment to `target` °C, or undefined without a setpoint. */
 export function setpointCommand(
   resources: Resources,
@@ -134,8 +157,8 @@ export function setpointCommand(
   target: number,
 ): { href: string; body: Record<string, unknown> } | undefined {
   const temperature = zoneTemperature(resources, zone);
-  if (!temperature || temperature.desired === undefined) return undefined;
-  const value = Math.round(temperature.fahrenheit ? (target * 9) / 5 + 32 : target);
+  const value = setpointTarget(resources, zone, target)?.value;
+  if (!temperature || value === undefined) return undefined;
   if (temperature.viaItems) {
     return {
       href: HREF_TEMPERATURES,

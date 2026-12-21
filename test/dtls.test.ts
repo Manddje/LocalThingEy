@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { X509Certificate, createPrivateKey } from 'node:crypto';
+import { Socket, createSocket } from 'node:dgram';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -184,6 +185,53 @@ test('times out when nothing answers', async () => {
     DtlsChannel.open({ ...rsaClient, host: '127.0.0.1', port: nextPort++, handshakeTimeoutMs: 400 }),
     (error: Error) => error.name === 'HandshakeTimeoutError' || /ECONNREFUSED/.test(error.message),
   );
+});
+
+test('a handshake that times out ends with a fatal alert', async () => {
+  const sink = createSocket('udp4');
+  const types: number[] = [];
+  sink.on('message', (datagram) => types.push(datagram[0]));
+  await new Promise<void>((resolve) => sink.bind(0, '127.0.0.1', () => resolve()));
+  try {
+    await assert.rejects(
+      DtlsChannel.open({ ...rsaClient, host: '127.0.0.1', port: sink.address().port, handshakeTimeoutMs: 300 }),
+      (error: Error) => error.name === 'HandshakeTimeoutError',
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.equal(types.at(-1), 21);
+    assert.ok(types.slice(0, -1).every((type) => type === 22));
+  } finally {
+    sink.close();
+  }
+});
+
+test('a send that fails during the handshake rejects it and leaves no timer behind', async () => {
+  const sink = createSocket('udp4');
+  await new Promise<void>((resolve) => sink.bind(0, '127.0.0.1', () => resolve()));
+  const send = Socket.prototype.send;
+  let failed = false;
+  Socket.prototype.send = function (this: Socket, ...args: unknown[]) {
+    const callback = args.at(-1) as (error: Error | null) => void;
+    if (failed || this === sink) return (send as (...a: unknown[]) => void).apply(this, args);
+    failed = true;
+    setImmediate(() => callback(Object.assign(new Error('send ENETUNREACH'), { code: 'ENETUNREACH' })));
+  } as typeof send;
+  const uncaught: Error[] = [];
+  const onUncaught = (error: Error) => uncaught.push(error);
+  process.on('uncaughtException', onUncaught);
+  try {
+    await assert.rejects(
+      DtlsChannel.open({ ...rsaClient, host: '127.0.0.1', port: sink.address().port, handshakeTimeoutMs: 5000 }),
+      /ENETUNREACH/,
+    );
+    // The first retransmission would have been due after a second.
+    await new Promise((resolve) => setTimeout(resolve, 1300));
+    assert.deepEqual(uncaught, []);
+  } finally {
+    Socket.prototype.send = send;
+    process.removeListener('uncaughtException', onUncaught);
+    sink.close();
+  }
 });
 
 test('completes an ECDHE-PSK handshake and exchanges data', async () => {

@@ -519,6 +519,22 @@ export class DtlsClient {
   }
 
   /** Queue a close_notify. */
+  /**
+   * Give up a handshake that is still running, and tell the appliance: the
+   * fatal alert makes the firmware drop its half, which it otherwise keeps
+   * for minutes. The alert is in the outbox afterwards.
+   */
+  abort(reason: string): void {
+    if (this.state === 'established' || this.failure !== undefined) return;
+    this.flight = [];
+    try {
+      this.emitRecord(CT_ALERT, Buffer.from([ALERT_FATAL, ALERT_HANDSHAKE_FAILURE]));
+    } catch {
+      // The failure below is the one that matters.
+    }
+    this.fail(reason);
+  }
+
   shutdown(): void {
     if (this.state === 'established' && !this.failure) {
       this.emitRecord(CT_ALERT, Buffer.from([ALERT_WARNING, ALERT_CLOSE_NOTIFY]));

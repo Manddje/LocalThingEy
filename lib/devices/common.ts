@@ -25,6 +25,31 @@ export interface ApplianceType {
    * and a capability the appliance never reports can be removed.
    */
   map(resources: Resources, language: string): Values;
+  /**
+   * Capabilities that are buttons, with no value of their own to report,
+   * and the capability each one comes and goes with.
+   */
+  readonly buttons?: Readonly<Record<string, string>>;
+}
+
+/**
+ * Which declared capabilities to add and to remove for what the appliance
+ * reports. One it reports is added when the device lacks it. On `prune`,
+ * the first full read, the ones it does not report are removed. A button
+ * counts as reported when the capability it belongs to is.
+ */
+export function capabilityChanges(
+  declared: readonly string[],
+  has: (capability: string) => boolean,
+  values: Values,
+  buttons: Readonly<Record<string, string>> = {},
+  prune = false,
+): { add: string[]; remove: string[] } {
+  const reported = (capability: string) => (buttons[capability] ?? capability) in values;
+  return {
+    add: declared.filter((capability) => reported(capability) && !has(capability)),
+    remove: prune ? declared.filter((capability) => !reported(capability) && has(capability)) : [],
+  };
 }
 
 export const SAMSUNG = 'x.com.samsung.da.';

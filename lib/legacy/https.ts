@@ -137,8 +137,12 @@ function dechunk(body: Buffer): Buffer {
   while (offset < body.length) {
     const lineEnd = body.indexOf('\r\n', offset);
     if (lineEnd < 0) break;
-    const size = parseInt(body.subarray(offset, lineEnd).toString('latin1').split(';')[0], 16);
-    if (!Number.isFinite(size) || size === 0) break;
+    // Hex digits only: `parseInt` would read `-ffff` as a negative size, and
+    // the offset would then never reach the end.
+    const digits = body.subarray(offset, lineEnd).toString('latin1').split(';')[0].trim();
+    if (!/^[0-9a-f]{1,8}$/i.test(digits)) break;
+    const size = parseInt(digits, 16);
+    if (size === 0) break;
     out.push(body.subarray(lineEnd + 2, lineEnd + 2 + size));
     offset = lineEnd + 2 + size + 2;
   }
