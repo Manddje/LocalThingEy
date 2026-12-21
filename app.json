@@ -28,7 +28,7 @@
   "author": {
     "name": "Manddje"
   },
-  "source": "https://github.com/Manddje/localthings-homey",
+  "source": "https://github.com/Manddje/LocalThingEy",
   "flow": {
     "triggers": [
       {
