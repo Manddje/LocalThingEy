@@ -1,0 +1,56 @@
+{
+  "title": {
+    "en": "Set the temperature",
+    "nl": "Stel de temperatuur in"
+  },
+  "titleFormatted": {
+    "en": "Set the [[zone]] to [[temperature]] °C",
+    "nl": "Stel de [[zone]] in op [[temperature]] °C"
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=fridge"
+    },
+    {
+      "type": "dropdown",
+      "name": "zone",
+      "title": {
+        "en": "Compartment",
+        "nl": "Vak"
+      },
+      "values": [
+        {
+          "id": "fridge",
+          "title": {
+            "en": "Fridge",
+            "nl": "Koelkast"
+          }
+        },
+        {
+          "id": "freezer",
+          "title": {
+            "en": "Freezer",
+            "nl": "Vriezer"
+          }
+        }
+      ]
+    },
+    {
+      "type": "number",
+      "name": "temperature",
+      "title": {
+        "en": "Temperature",
+        "nl": "Temperatuur"
+      },
+      "min": -30,
+      "max": 15,
+      "step": 0.5,
+      "placeholder": {
+        "en": "4",
+        "nl": "4"
+      }
+    }
+  ]
+}

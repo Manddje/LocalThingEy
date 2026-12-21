@@ -20,11 +20,13 @@ export abstract class ApplianceDevice extends Homey.Device {
   protected abstract readonly type: ApplianceType;
 
   private connection: ApplianceConnection | undefined;
+  private listening = new Set<string>();
   private values: Values = {};
   private syncing: Promise<void> = Promise.resolve();
 
   override async onInit(): Promise<void> {
     await this.addMissingCapabilities();
+    this.listen();
     await this.connect();
   }
 
@@ -58,8 +60,25 @@ export abstract class ApplianceDevice extends Homey.Device {
     return this.connection?.state;
   }
 
+  /** What to do when the user sets a capability, by capability id. */
+  protected setters(): Record<string, (value: never) => Promise<void>> {
+    return {};
+  }
+
+  /** Register the setters of the capabilities the device has now. */
+  private listen(): void {
+    for (const [capability, setter] of Object.entries(this.setters())) {
+      if (this.listening.has(capability) || !this.hasCapability(capability)) continue;
+      this.registerCapabilityListener(capability, (value: unknown) => setter(value as never));
+      this.listening.add(capability);
+    }
+  }
+
   /** Called with the new and the previous values after each update. */
   protected onValues(_values: Values, _previous: Values): void {}
+
+  /** Called after each read of every resource, before the values are set. */
+  protected async onFullRead(_resources: Resources): Promise<void> {}
 
   /**
    * Write to the appliance. While remote control is reported off the
@@ -136,6 +155,7 @@ export abstract class ApplianceDevice extends Homey.Device {
       await this.setStoreValue('capabilitySync', CAPABILITY_SYNC);
     }
     if (changed) await this.setStoreValue('absentCapabilities', [...absent]);
+    this.listen();
   }
 
   private async connect(): Promise<void> {
@@ -175,6 +195,7 @@ export abstract class ApplianceDevice extends Homey.Device {
     this.syncing = this.syncing
       .then(async () => {
         await this.syncCapabilities(mapped, full).catch(this.error);
+        if (full) await this.onFullRead(resources).catch(this.error);
         const previous = this.values;
         const values = { ...previous, ...mapped };
         this.values = values;

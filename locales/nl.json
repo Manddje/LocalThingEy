@@ -16,5 +16,9 @@
     "not_connected": "Het apparaat is niet verbonden.",
     "remote_control_off": "Bediening op afstand staat uit op het apparaat. Zet Smart Control aan en probeer het opnieuw.",
     "refused": "Het apparaat weigerde de opdracht (__code__)."
+  },
+  "zones": {
+    "fridge": "Koelkast",
+    "freezer": "Vriezer"
   }
 }

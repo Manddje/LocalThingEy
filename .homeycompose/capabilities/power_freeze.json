@@ -1,0 +1,21 @@
+{
+  "type": "boolean",
+  "title": {
+    "en": "Rapid freezing",
+    "nl": "Snelvriezen"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "toggle",
+  "uiQuickAction": false,
+  "icon": "/assets/capabilities/snowflake.svg",
+  "insights": true,
+  "insightsTitleTrue": {
+    "en": "Rapid freezing on",
+    "nl": "Snelvriezen aan"
+  },
+  "insightsTitleFalse": {
+    "en": "Rapid freezing off",
+    "nl": "Snelvriezen uit"
+  }
+}

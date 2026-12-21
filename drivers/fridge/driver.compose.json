@@ -1,0 +1,75 @@
+{
+  "$extends": [
+    "appliance_readonly"
+  ],
+  "name": {
+    "en": "Refrigerator",
+    "nl": "Koelkast"
+  },
+  "class": "fridge",
+  "capabilities": [
+    "measure_temperature.fridge",
+    "target_temperature.fridge",
+    "measure_temperature.freezer",
+    "target_temperature.freezer",
+    "alarm_contact",
+    "alarm_contact.fridge",
+    "alarm_contact.freezer",
+    "power_cool",
+    "power_freeze",
+    "measure_power",
+    "meter_power"
+  ],
+  "capabilitiesOptions": {
+    "measure_temperature.fridge": {
+      "title": {
+        "en": "Fridge temperature",
+        "nl": "Temperatuur koelkast"
+      }
+    },
+    "target_temperature.fridge": {
+      "title": {
+        "en": "Fridge setpoint",
+        "nl": "Ingestelde temperatuur koelkast"
+      },
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "decimals": 1
+    },
+    "alarm_contact.fridge": {
+      "title": {
+        "en": "Fridge door",
+        "nl": "Deur koelkast"
+      }
+    },
+    "measure_temperature.freezer": {
+      "title": {
+        "en": "Freezer temperature",
+        "nl": "Temperatuur vriezer"
+      }
+    },
+    "target_temperature.freezer": {
+      "title": {
+        "en": "Freezer setpoint",
+        "nl": "Ingestelde temperatuur vriezer"
+      },
+      "min": -25,
+      "max": -12,
+      "step": 1,
+      "decimals": 1
+    },
+    "alarm_contact.freezer": {
+      "title": {
+        "en": "Freezer door",
+        "nl": "Deur vriezer"
+      }
+    },
+    "alarm_contact": {
+      "title": {
+        "en": "A door is open",
+        "nl": "Een deur staat open"
+      }
+    }
+  }
+}

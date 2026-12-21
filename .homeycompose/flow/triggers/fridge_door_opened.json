@@ -1,0 +1,27 @@
+{
+  "title": {
+    "en": "A door opened",
+    "nl": "Een deur ging open"
+  },
+  "tokens": [
+    {
+      "name": "zone",
+      "type": "string",
+      "title": {
+        "en": "Compartment",
+        "nl": "Vak"
+      },
+      "example": {
+        "en": "Fridge",
+        "nl": "Koelkast"
+      }
+    }
+  ],
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=fridge"
+    }
+  ]
+}

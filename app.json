@@ -72,6 +72,34 @@
           }
         ],
         "id": "cycle_started"
+      },
+      {
+        "title": {
+          "en": "A door opened",
+          "nl": "Een deur ging open"
+        },
+        "tokens": [
+          {
+            "name": "zone",
+            "type": "string",
+            "title": {
+              "en": "Compartment",
+              "nl": "Vak"
+            },
+            "example": {
+              "en": "Fridge",
+              "nl": "Koelkast"
+            }
+          }
+        ],
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fridge"
+          }
+        ],
+        "id": "fridge_door_opened"
       }
     ],
     "conditions": [
@@ -102,6 +130,48 @@
           }
         ],
         "id": "cycle_is_running"
+      },
+      {
+        "title": {
+          "en": "A door !{{is|is not}} open",
+          "nl": "Een deur !{{staat|staat niet}} open"
+        },
+        "titleFormatted": {
+          "en": "The [[zone]] door !{{is|is not}} open",
+          "nl": "De deur van de [[zone]] !{{staat|staat niet}} open"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fridge"
+          },
+          {
+            "type": "dropdown",
+            "name": "zone",
+            "title": {
+              "en": "Compartment",
+              "nl": "Vak"
+            },
+            "values": [
+              {
+                "id": "fridge",
+                "title": {
+                  "en": "Fridge",
+                  "nl": "Koelkast"
+                }
+              },
+              {
+                "id": "freezer",
+                "title": {
+                  "en": "Freezer",
+                  "nl": "Vriezer"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "fridge_door_open"
       }
     ],
     "actions": [
@@ -154,6 +224,129 @@
           }
         ],
         "id": "cycle_stop"
+      },
+      {
+        "title": {
+          "en": "Turn rapid cooling or freezing on or off",
+          "nl": "Zet snelkoelen of snelvriezen aan of uit"
+        },
+        "titleFormatted": {
+          "en": "Turn rapid mode in the [[zone]] [[state]]",
+          "nl": "Zet de snelstand in de [[zone]] [[state]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fridge"
+          },
+          {
+            "type": "dropdown",
+            "name": "zone",
+            "title": {
+              "en": "Compartment",
+              "nl": "Vak"
+            },
+            "values": [
+              {
+                "id": "fridge",
+                "title": {
+                  "en": "Fridge",
+                  "nl": "Koelkast"
+                }
+              },
+              {
+                "id": "freezer",
+                "title": {
+                  "en": "Freezer",
+                  "nl": "Vriezer"
+                }
+              }
+            ]
+          },
+          {
+            "type": "dropdown",
+            "name": "state",
+            "title": {
+              "en": "On or off",
+              "nl": "Aan of uit"
+            },
+            "values": [
+              {
+                "id": "on",
+                "title": {
+                  "en": "on",
+                  "nl": "aan"
+                }
+              },
+              {
+                "id": "off",
+                "title": {
+                  "en": "off",
+                  "nl": "uit"
+                }
+              }
+            ]
+          }
+        ],
+        "id": "fridge_rapid"
+      },
+      {
+        "title": {
+          "en": "Set the temperature",
+          "nl": "Stel de temperatuur in"
+        },
+        "titleFormatted": {
+          "en": "Set the [[zone]] to [[temperature]] °C",
+          "nl": "Stel de [[zone]] in op [[temperature]] °C"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=fridge"
+          },
+          {
+            "type": "dropdown",
+            "name": "zone",
+            "title": {
+              "en": "Compartment",
+              "nl": "Vak"
+            },
+            "values": [
+              {
+                "id": "fridge",
+                "title": {
+                  "en": "Fridge",
+                  "nl": "Koelkast"
+                }
+              },
+              {
+                "id": "freezer",
+                "title": {
+                  "en": "Freezer",
+                  "nl": "Vriezer"
+                }
+              }
+            ]
+          },
+          {
+            "type": "number",
+            "name": "temperature",
+            "title": {
+              "en": "Temperature",
+              "nl": "Temperatuur"
+            },
+            "min": -30,
+            "max": 15,
+            "step": 0.5,
+            "placeholder": {
+              "en": "4",
+              "nl": "4"
+            }
+          }
+        ],
+        "id": "fridge_set_temperature"
       }
     ]
   },
@@ -371,6 +564,140 @@
         "meter_water"
       ],
       "id": "dryer"
+    },
+    {
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan"
+      ],
+      "images": {
+        "small": "/drivers/fridge/assets/images/small.png",
+        "large": "/drivers/fridge/assets/images/large.png",
+        "xlarge": "/drivers/fridge/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "start"
+        }
+      ],
+      "capabilitiesOptions": {
+        "onoff": {
+          "setable": false,
+          "uiQuickAction": false,
+          "title": {
+            "en": "Switched on",
+            "nl": "Ingeschakeld"
+          }
+        },
+        "measure_temperature.fridge": {
+          "title": {
+            "en": "Fridge temperature",
+            "nl": "Temperatuur koelkast"
+          }
+        },
+        "target_temperature.fridge": {
+          "title": {
+            "en": "Fridge setpoint",
+            "nl": "Ingestelde temperatuur koelkast"
+          },
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "decimals": 1
+        },
+        "alarm_contact.fridge": {
+          "title": {
+            "en": "Fridge door",
+            "nl": "Deur koelkast"
+          }
+        },
+        "measure_temperature.freezer": {
+          "title": {
+            "en": "Freezer temperature",
+            "nl": "Temperatuur vriezer"
+          }
+        },
+        "target_temperature.freezer": {
+          "title": {
+            "en": "Freezer setpoint",
+            "nl": "Ingestelde temperatuur vriezer"
+          },
+          "min": -25,
+          "max": -12,
+          "step": 1,
+          "decimals": 1
+        },
+        "alarm_contact.freezer": {
+          "title": {
+            "en": "Freezer door",
+            "nl": "Deur vriezer"
+          }
+        },
+        "alarm_contact": {
+          "title": {
+            "en": "A door is open",
+            "nl": "Een deur staat open"
+          }
+        }
+      },
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Connection",
+            "nl": "Verbinding"
+          },
+          "children": [
+            {
+              "id": "host",
+              "type": "text",
+              "label": {
+                "en": "IP address",
+                "nl": "IP-adres"
+              },
+              "value": "",
+              "hint": {
+                "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
+                "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+              }
+            },
+            {
+              "id": "mfl",
+              "type": "checkbox",
+              "label": {
+                "en": "Use max_fragment_length",
+                "nl": "max_fragment_length gebruiken"
+              },
+              "value": false,
+              "hint": {
+                "en": "For appliances that drop off Wi-Fi for a few seconds whenever the app connects.",
+                "nl": "Voor apparaten die een paar seconden van de wifi vallen zodra de app verbinding maakt."
+              }
+            }
+          ]
+        }
+      ],
+      "name": {
+        "en": "Refrigerator",
+        "nl": "Koelkast"
+      },
+      "class": "fridge",
+      "capabilities": [
+        "measure_temperature.fridge",
+        "target_temperature.fridge",
+        "measure_temperature.freezer",
+        "target_temperature.freezer",
+        "alarm_contact",
+        "alarm_contact.fridge",
+        "alarm_contact.freezer",
+        "power_cool",
+        "power_freeze",
+        "measure_power",
+        "meter_power"
+      ],
+      "id": "fridge"
     },
     {
       "platforms": [
@@ -632,6 +959,48 @@
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/step.svg",
       "insights": false
+    },
+    "power_cool": {
+      "type": "boolean",
+      "title": {
+        "en": "Rapid cooling",
+        "nl": "Snelkoelen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "toggle",
+      "uiQuickAction": false,
+      "icon": "/assets/capabilities/snowflake.svg",
+      "insights": true,
+      "insightsTitleTrue": {
+        "en": "Rapid cooling on",
+        "nl": "Snelkoelen aan"
+      },
+      "insightsTitleFalse": {
+        "en": "Rapid cooling off",
+        "nl": "Snelkoelen uit"
+      }
+    },
+    "power_freeze": {
+      "type": "boolean",
+      "title": {
+        "en": "Rapid freezing",
+        "nl": "Snelvriezen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "toggle",
+      "uiQuickAction": false,
+      "icon": "/assets/capabilities/snowflake.svg",
+      "insights": true,
+      "insightsTitleTrue": {
+        "en": "Rapid freezing on",
+        "nl": "Snelvriezen aan"
+      },
+      "insightsTitleFalse": {
+        "en": "Rapid freezing off",
+        "nl": "Snelvriezen uit"
+      }
     },
     "program": {
       "type": "string",
