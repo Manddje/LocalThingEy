@@ -1,4 +1,4 @@
-# LocalThingEy
+# LocalThings for Homey
 
 Samsung appliances on Homey over the local network, with no cloud account.
 A Homey counterpart to [LocalThings](https://github.com/mbillow/localthings)
@@ -24,8 +24,8 @@ npm install
 homey app install
 ```
 
-Then add a device and choose LocalThingEy and the kind of appliance. The app
-searches the network and lists the appliances of that kind; choose yours, or
+Then add a device and choose LocalThings for Homey and the kind of appliance.
+The app searches the network and lists the appliances of that kind; choose yours, or
 enter its IP address if it is not listed. The first pairing contacts Samsung
 once, without an account, to make the client certificate.
 

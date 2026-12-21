@@ -8,14 +8,14 @@ import { ClientCredential, fetchSamsungUuid, mintSelfSignedCredential } from './
 
 const CREDENTIAL_KEY = 'credential';
 
-class LocalThingEyApp extends Homey.App {
+class LocalThingsApp extends Homey.App {
   private minting: Promise<ClientCredential> | undefined;
   private searching: Promise<DiscoveredAppliance[]> | undefined;
 
   override async onInit(): Promise<void> {
     this.registerCycleCards();
     this.registerAvCards();
-    this.log('LocalThingEy started');
+    this.log('LocalThings for Homey started');
   }
 
   /** Flow cards shared by washers, dryers and dishwashers. */
@@ -112,5 +112,5 @@ class LocalThingEyApp extends Homey.App {
   }
 }
 
-export type { LocalThingEyApp };
-module.exports = LocalThingEyApp;
+export type { LocalThingsApp };
+module.exports = LocalThingsApp;
