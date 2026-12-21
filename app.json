@@ -28,7 +28,11 @@
   "author": {
     "name": "Manddje"
   },
-  "source": "https://github.com/Manddje/LocalThingEy",
+  "source": "https://github.com/Manddje/LocalThings-for-Homey",
+  "bugs": {
+    "url": "https://github.com/Manddje/LocalThings-for-Homey/issues"
+  },
+  "support": "https://github.com/Manddje/LocalThings-for-Homey/issues",
   "flow": {
     "triggers": [
       {
