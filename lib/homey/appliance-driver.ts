@@ -147,6 +147,8 @@ export abstract class ApplianceDriver extends Homey.Driver {
 
     let psk: PskSecret | undefined;
     if (request.pskIdentity || request.pskKey) {
+      // The identity is often filled in for the user; the key never is.
+      if (!String(request.pskKey ?? '').trim()) throw new Error(this.homey.__('errors.psk_key_missing'));
       try {
         psk = { pskIdentity: normalizePskIdentity(request.pskIdentity), pskKey: normalizePskKey(request.pskKey) };
       } catch {
@@ -167,7 +169,9 @@ export abstract class ApplianceDriver extends Homey.Driver {
       advertisedPorts(host, plaintextPorts),
     ]);
     this.log(`${host}: sct=${hint.sct ?? '?'}, advertised ports ${advertised.join(',') || 'none'}`);
-    if (!psk && suggestsPsk(hint)) return this.needsPsk(hint, true);
+    // Saying it takes only a PSK is a strong hint, not a rule: the app's
+    // certificate is still tried once, on the ports the device advertises.
+    const pskOnly = !psk && suggestsPsk(hint);
 
     let credential: ApplianceCredential;
     if (psk) {
@@ -194,10 +198,12 @@ export abstract class ApplianceDriver extends Homey.Driver {
         app.hostsAddedBefore(addedAt),
         (message) => this.log(message),
         advertised,
+        { quick: pskOnly },
       );
     } catch (error) {
       if (!(error instanceof NoApplianceError)) throw error;
       if (psk) throw new Error(this.homey.__('errors.psk_refused'));
+      if (pskOnly) return this.needsPsk(hint, true);
       if (!silent && (await this.answersOnLegacyPort(host, credential))) return { needsToken: true };
       // A certificate that is refused everywhere may mean the device wants a PSK.
       return this.needsPsk(hint, false);

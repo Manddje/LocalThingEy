@@ -46,7 +46,8 @@
     "token_timeout": "Er kwam geen token binnen. Zet Remote Control op het apparaat uit en weer aan terwijl Homey wacht, en probeer het opnieuw. Lukt het niet, haal het token dan op met het script uit de README.",
     "token_port": "Homey kon poort 8889 niet openen om het token te ontvangen. Haal het token op met het script uit de README en plak het hier.",
     "token_certificate": "Het apparaat accepteerde het certificaat van de app niet bij het versturen van het token.",
-    "token_rejected": "Het apparaat accepteert zijn apparaattoken niet meer. Verwijder het apparaat en voeg het opnieuw toe voor een nieuw token."
+    "token_rejected": "Het apparaat accepteert zijn apparaattoken niet meer. Verwijder het apparaat en voeg het opnieuw toe voor een nieuw token.",
+    "psk_key_missing": "Vul de PSK-sleutel in. Zonder sleutel kan dit apparaat niet worden toegevoegd: de sleutel staat niet in de SmartThings-app, en in de README staat hoe eigenaars hem tot nu toe hebben uitgelezen."
   },
   "zones": {
     "fridge": "Koelkast",
