@@ -10,7 +10,7 @@ import { after, test } from 'node:test';
 
 import { Encoder } from 'cbor-x';
 
-import { deviceInfo, discoverAppliances, findResponders, subnetHosts } from '../lib/appliance/discovery';
+import { deviceInfo, discoverAppliances, findResponders, relocation, subnetHosts } from '../lib/appliance/discovery';
 import {
   CODE_CONTENT,
   OPT_BLOCK2,
@@ -172,4 +172,19 @@ test('an empty network gives an empty list, and a bad interface no error', async
     [],
   );
   assert.equal(messages.length, 1);
+});
+
+test('follows an appliance to a new address or port, and otherwise stays put', () => {
+  const current = { host: '192.168.1.23', port: 49154 };
+  // Not found, or found where it was with the port it had.
+  assert.equal(relocation(current, undefined, [49155]), undefined);
+  assert.equal(relocation(current, { host: '192.168.1.23' }, [49154]), undefined);
+  assert.equal(relocation(current, { host: '192.168.1.23' }, []), undefined);
+  // A new DHCP lease.
+  assert.deepEqual(relocation(current, { host: '192.168.1.77' }, [49154]), { host: '192.168.1.77', port: 49154 });
+  assert.deepEqual(relocation(current, { host: '192.168.1.77' }, []), { host: '192.168.1.77', port: 49154 });
+  // A restart moved the port; the wildcard port is never taken for it.
+  assert.deepEqual(relocation(current, { host: '192.168.1.23' }, [5684, 49155]), { host: '192.168.1.23', port: 49155 });
+  assert.equal(relocation(current, { host: '192.168.1.23' }, [5684]), undefined);
+  assert.equal(relocation(current, { host: '192.168.1.23' }, [49155, 49154]), undefined);
 });

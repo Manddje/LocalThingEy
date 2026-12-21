@@ -317,3 +317,25 @@ export async function discoverAppliances(options: SearchOptions = {}): Promise<D
   }
   return [...unique.values()].sort((a, b) => toNumber(a.host) - toNumber(b.host));
 }
+
+/** IoTivity's wildcard secure socket: it answers on every board, so it never names the appliance's own port. */
+const MULTICAST_SECURE_PORT = 5684;
+
+/**
+ * Where to reach an appliance that stopped answering, given where the search
+ * found its device id and the DTLS ports it advertises there. Undefined when
+ * the search did not find it or nothing changed. The answer is a place to
+ * try: the connection still checks the device id over DTLS.
+ */
+export function relocation(
+  current: { host: string; port: number },
+  found: Pick<DiscoveredAppliance, 'host'> | undefined,
+  advertised: readonly number[],
+): { host: string; port: number } | undefined {
+  if (!found) return undefined;
+  // The port it had stays while the appliance still names it, or names none.
+  const port = advertised.includes(current.port)
+    ? current.port
+    : (advertised.find((candidate) => candidate !== MULTICAST_SECURE_PORT) ?? current.port);
+  return found.host === current.host && port === current.port ? undefined : { host: found.host, port };
+}

@@ -42,8 +42,8 @@
           },
           "value": "",
           "hint": {
-            "en": "Change this when the appliance got a new address. The app checks that the same appliance answers there.",
-            "nl": "Pas dit aan als het apparaat een nieuw adres heeft gekregen. De app controleert of hetzelfde apparaat daar antwoordt."
+            "en": "The app follows the appliance to a new address by itself when it can find it on the network. Change this only if it cannot. The app checks that the same appliance answers there.",
+            "nl": "De app volgt het apparaat zelf naar een nieuw adres als hij het op het netwerk kan vinden. Pas dit alleen aan als dat niet lukt. De app controleert of hetzelfde apparaat daar antwoordt."
           }
         },
         {

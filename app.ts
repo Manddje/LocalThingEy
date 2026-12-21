@@ -1,5 +1,6 @@
 import Homey from 'homey';
 
+import { DiscoveredAppliance, discoverAppliances } from './lib/appliance/discovery';
 import { cycleActive } from './lib/devices/cycle';
 import type { ChoiceCapability, TvDevice } from './lib/homey/av-device';
 import type { CycleDevice } from './lib/homey/cycle-device';
@@ -9,6 +10,7 @@ const CREDENTIAL_KEY = 'credential';
 
 class LocalThingsApp extends Homey.App {
   private minting: Promise<ClientCredential> | undefined;
+  private searching: Promise<DiscoveredAppliance[]> | undefined;
 
   override async onInit(): Promise<void> {
     this.registerCycleCards();
@@ -81,6 +83,19 @@ class LocalThingsApp extends Homey.App {
       this.minting = undefined;
     });
     return this.minting;
+  }
+
+  /**
+   * Where the appliance with this device id answers on the network now, or
+   * undefined when a search does not find it. One search serves every
+   * device that asks while it runs.
+   */
+  async locate(deviceId: string): Promise<DiscoveredAppliance | undefined> {
+    this.searching ??= discoverAppliances({ log: (message) => this.log(message) }).finally(() => {
+      this.searching = undefined;
+    });
+    const wanted = deviceId.toLowerCase();
+    return (await this.searching).find((appliance) => appliance.deviceId.toLowerCase() === wanted);
   }
 
   /** Hosts of the appliances added before `addedAt`, across all drivers. */
