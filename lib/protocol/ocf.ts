@@ -110,6 +110,14 @@ export class OcfClient {
     return this.session.subscribe({ path: pathOf(href), query });
   }
 
+  /**
+   * Derive a key from the DTLS session (TLS 1.2 PRF), for OCF ownership
+   * transfer's OwnerPSK. Both ends compute the same bytes; it is never sent.
+   */
+  exportKey(label: string, seed: Buffer, length: number): Buffer {
+    return this.session.exportKey(label, seed, length);
+  }
+
   /** `/oic/d`: device type and identity. */
   device(): Promise<unknown> {
     return this.read('/oic/d');

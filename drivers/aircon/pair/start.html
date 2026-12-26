@@ -4,6 +4,10 @@
   .lt-note { opacity: 0.7; font-size: 0.9em; }
   .lt-error { color: var(--homey-color-danger, #d00); margin-top: 1em; }
   .lt-psk summary { cursor: pointer; margin: 1em 0 0.5em; }
+  .lt-own summary { cursor: pointer; margin: 1em 0 0.5em; }
+  .lt-warn { color: var(--homey-color-danger, #d00); }
+  .lt-own-confirm { display: flex; gap: 0.5em; align-items: flex-start; margin: 0.75em 0; }
+  .lt-own-confirm input { margin-top: 0.2em; }
   .lt-token { margin-top: 1em; }
   .lt-found { margin: 1em 0; }
   .lt-found button { margin-bottom: 0.5em; }
@@ -46,6 +50,21 @@
     </div>
   </details>
 
+  <details class="lt-own" id="lt-own">
+    <summary data-i18n="pair.own_title"></summary>
+    <p class="lt-warn" data-i18n="pair.own_warning"></p>
+    <p class="lt-note" data-i18n="pair.own_intro"></p>
+    <ol class="lt-note">
+      <li data-i18n="pair.own_step_reset"></li>
+      <li data-i18n="pair.own_step_network"></li>
+    </ol>
+    <label class="lt-own-confirm">
+      <input type="checkbox" id="lt-own-confirm" />
+      <span data-i18n="pair.own_confirm"></span>
+    </label>
+    <button class="homey-button-secondary-full" id="lt-own-start" type="button" data-i18n="pair.own_start"></button>
+  </details>
+
   <section class="lt-token" id="lt-token" hidden>
     <p data-i18n="pair.token_intro"></p>
     <ol class="lt-note">
@@ -81,6 +100,9 @@
     var tokenButton = document.getElementById('lt-token-request');
     var tokenStatus = document.getElementById('lt-token-status');
     var tokenValue = document.getElementById('lt-token-value');
+    var own = document.getElementById('lt-own');
+    var ownConfirm = document.getElementById('lt-own-confirm');
+    var ownStart = document.getElementById('lt-own-start');
     var list = document.getElementById('lt-list');
     var searchStatus = document.getElementById('lt-search-status');
     var searchButton = document.getElementById('lt-search');
@@ -98,6 +120,7 @@
       button.classList.toggle('is-loading', busy);
       button.disabled = busy;
       searchButton.disabled = busy;
+      ownStart.disabled = busy;
       Array.prototype.forEach.call(list.children, function (item) {
         item.disabled = busy || item.dataset.added === 'true';
       });
@@ -187,6 +210,28 @@
         });
     }
 
+    // Ownership transfer: generate the app's own key for a factory-reset
+    // appliance. It takes a while and removes the device from SmartThings.
+    function takeOwn() {
+      if (connecting) return;
+      var request = { host: host(), takeOwnership: true };
+      if (picked && picked.host === request.host) request.plaintextPort = picked.plaintextPort;
+      error.hidden = true;
+      setBusy(true);
+      status.textContent = Homey.__('pair.owning');
+      Homey.emit('probe', request)
+        .then(function (result) {
+          return Homey.createDevice(result).then(function () {
+            Homey.done();
+          });
+        })
+        .catch(showError)
+        .then(function () {
+          setBusy(false);
+          status.textContent = Homey.__('pair.connecting');
+        });
+    }
+
     function show(appliance) {
       var item = document.createElement('button');
       var title = document.createElement('span');
@@ -242,6 +287,18 @@
       connect();
     });
     searchButton.addEventListener('click', search);
+    ownStart.addEventListener('click', function () {
+      error.hidden = true;
+      if (!host()) {
+        showError(Homey.__('errors.invalid_host'));
+        return;
+      }
+      if (!ownConfirm.checked) {
+        showError(Homey.__('pair.own_confirm_required'));
+        return;
+      }
+      takeOwn();
+    });
     search();
   })();
 </script>

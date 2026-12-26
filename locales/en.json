@@ -25,7 +25,16 @@
     "token_waiting": "Waiting for the appliance. Switch on Remote Control at the appliance now.",
     "token_received": "Token received. Connecting…",
     "token": "Device token",
-    "token_manual": "Already have a token, for example from the token script on the app's GitHub page? Paste it here and press Connect."
+    "token_manual": "Already have a token, for example from the token script on the app's GitHub page? Paste it here and press Connect.",
+    "own_title": "Take ownership (factory reset first)",
+    "own_warning": "This removes the appliance from SmartThings and makes Homey its only owner. You will no longer be able to manage it from the SmartThings app, and undoing it means another factory reset.",
+    "own_intro": "Use this only when the appliance is not in SmartThings. Homey generates its own key during the handover, so you do not need a pre-shared key.",
+    "own_step_reset": "Factory-reset the appliance (remove it from SmartThings, or run its reset) so it is open to a new owner.",
+    "own_step_network": "Make sure it is on your Wi-Fi and reachable at the address above.",
+    "own_confirm": "I understand this removes the appliance from SmartThings and that it has been factory-reset.",
+    "own_confirm_required": "Tick the box to confirm the appliance has been reset before taking ownership.",
+    "own_start": "Take ownership",
+    "owning": "Taking ownership — this can take a minute…"
   },
   "errors": {
     "invalid_host": "Enter a valid IP address.",
@@ -48,7 +57,13 @@
     "token_port": "Homey could not open port 8889 to receive the token. Get the token on a computer with the script from the app's GitHub page, linked from its page in the Homey App Store, and paste it.",
     "token_certificate": "The appliance did not accept the app's certificate when sending the token.",
     "token_rejected": "The appliance no longer accepts its device token. Remove the device and add it again to get a new token.",
-    "psk_key_missing": "Enter the PSK key. Without it this appliance cannot be added: the key is not in the SmartThings app, and the app's GitHub page, linked from its page in the Homey App Store, says how owners have read it so far."
+    "psk_key_missing": "Enter the PSK key. Without it this appliance cannot be added: the key is not in the SmartThings app, and the app's GitHub page, linked from its page in the Homey App Store, says how owners have read it so far.",
+    "ownership_owned": "This appliance still has an owner. Remove it from SmartThings and factory-reset it, then try taking ownership again.",
+    "ownership_no_mfgcert": "This appliance does not offer the ownership-transfer method the app uses, so Homey cannot take it over.",
+    "ownership_unreachable": "Could not reach the appliance to start ownership transfer. Check the address and that it is on your network.",
+    "ownership_no_secure_port": "The appliance did not advertise a secure port for ownership transfer.",
+    "ownership_failed": "Ownership transfer failed. The appliance may need another factory reset before trying again.",
+    "ownership_verify_failed": "Ownership transfer completed but the appliance did not answer with the new key. Try a factory reset and add it again."
   },
   "zones": {
     "fridge": "Fridge",

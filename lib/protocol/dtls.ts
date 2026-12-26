@@ -57,6 +57,11 @@ const HT_FINISHED = 20;
 const VERSION = Buffer.from([0xfe, 0xfd]);
 const VERSION_1_0 = Buffer.from([0xfe, 0xff]);
 const SUITE_CERTIFICATE = 0xc02b;
+// TLS_ECDHE_ECDSA_WITH_AES_128_CCM_8: the certificate suite OCF manufacturer
+// -certificate ownership transfer runs over (IoTivity selects exactly this,
+// with the anonymous suite disabled). Same ECDHE-ECDSA handshake as 0xc02b;
+// only the record AEAD differs (AES-128-CCM with an 8-byte tag).
+const SUITE_CERTIFICATE_CCM8 = 0xc0ae;
 const SUITE_PSK = 0xc037;
 const NAMED_CURVE_SECP256R1 = 0x0017;
 const ECCURVETYPE_NAMED = 3;
@@ -83,6 +88,11 @@ const GCM_KEY_LEN = 16;
 const GCM_SALT_LEN = 4;
 const GCM_EXPLICIT_LEN = 8;
 const GCM_TAG_LEN = 16;
+
+// AES-128-CCM with an 8-byte tag (RFC 6655). The key block is laid out like
+// GCM's (no MAC keys; a 4-byte salt and an 8-byte explicit nonce per record),
+// so only the tag length and the AEAD algorithm differ.
+const CCM8_TAG_LEN = 8;
 
 const CBC_MAC_LEN = 32;
 const CBC_KEY_LEN = 16;
@@ -254,6 +264,79 @@ class GcmTransform implements Transform {
   }
 }
 
+/**
+ * AES-128-CCM with an 8-byte tag, RFC 6655, the record protection of the
+ * manufacturer-certificate ownership-transfer suite. The nonce and AAD are
+ * built exactly as for GCM; only the AEAD and tag length change. Node's
+ * CCM needs the plaintext length declared up front on the AAD call.
+ */
+export class Ccm8Transform implements Transform {
+  private readonly encKey: Buffer;
+  private readonly decKey: Buffer;
+  private readonly encSalt: Buffer;
+  private readonly decSalt: Buffer;
+
+  constructor(keyBlock: Buffer) {
+    this.encKey = keyBlock.subarray(0, 16);
+    this.decKey = keyBlock.subarray(16, 32);
+    this.encSalt = keyBlock.subarray(32, 36);
+    this.decSalt = keyBlock.subarray(36, 40);
+  }
+
+  private static explicitNonce(epoch: number, seq: number): Buffer {
+    const out = Buffer.alloc(8);
+    out.writeUInt16BE(epoch, 0);
+    out.writeUIntBE(seq, 2, 6);
+    return out;
+  }
+
+  private static aad(epoch: number, seq: number, contentType: number, length: number): Buffer {
+    const out = Buffer.alloc(13);
+    out.writeUInt16BE(epoch, 0);
+    out.writeUIntBE(seq, 2, 6);
+    out[8] = contentType;
+    out.writeUInt16BE(0xfefd, 9);
+    out.writeUInt16BE(length, 11);
+    return out;
+  }
+
+  protect(epoch: number, seq: number, contentType: number, payload: Buffer): Buffer {
+    const explicit = Ccm8Transform.explicitNonce(epoch, seq);
+    const cipher = createCipheriv(
+      'aes-128-ccm',
+      this.encKey,
+      Buffer.concat([this.encSalt, explicit]),
+      { authTagLength: CCM8_TAG_LEN },
+    );
+    cipher.setAAD(Ccm8Transform.aad(epoch, seq, contentType, payload.length), {
+      plaintextLength: payload.length,
+    });
+    return Buffer.concat([explicit, cipher.update(payload), cipher.final(), cipher.getAuthTag()]);
+  }
+
+  unprotect(epoch: number, seq: number, contentType: number, fragment: Buffer): Buffer | undefined {
+    if (fragment.length < GCM_EXPLICIT_LEN + CCM8_TAG_LEN) return undefined;
+    const explicit = fragment.subarray(0, GCM_EXPLICIT_LEN);
+    const sealed = fragment.subarray(GCM_EXPLICIT_LEN, fragment.length - CCM8_TAG_LEN);
+    const tag = fragment.subarray(fragment.length - CCM8_TAG_LEN);
+    try {
+      const decipher = createDecipheriv(
+        'aes-128-ccm',
+        this.decKey,
+        Buffer.concat([this.decSalt, explicit]),
+        { authTagLength: CCM8_TAG_LEN },
+      );
+      decipher.setAuthTag(tag);
+      decipher.setAAD(Ccm8Transform.aad(epoch, seq, contentType, sealed.length), {
+        plaintextLength: sealed.length,
+      });
+      return Buffer.concat([decipher.update(sealed), decipher.final()]);
+    } catch {
+      return undefined;
+    }
+  }
+}
+
 interface Transform {
   protect(epoch: number, seq: number, contentType: number, payload: Buffer): Buffer;
   unprotect(epoch: number, seq: number, contentType: number, fragment: Buffer): Buffer | undefined;
@@ -342,6 +425,13 @@ export interface DtlsClientOptions {
   privateKey?: KeyObject;
   /** Authenticate with a pre-shared key instead of a certificate. */
   psk?: PskCredential;
+  /**
+   * Which certificate ciphersuite to offer: AES-128-GCM (the default, what
+   * appliances speak in normal operation) or AES-128-CCM with an 8-byte tag,
+   * which OCF manufacturer-certificate ownership transfer runs over. Ignored
+   * with `psk`.
+   */
+  certSuite?: 'gcm' | 'ccm8';
   /** Path MTU the handshake is fragmented to when no length is negotiated. */
   mtu?: number;
   /** Offer `max_fragment_length`. Leave unset for a plain handshake. */
@@ -427,7 +517,11 @@ export class DtlsClient {
     this.chainDer = options.chainDer ?? [];
     this.privateKey = options.privateKey;
     this.psk = options.psk;
-    this.suite = options.psk ? SUITE_PSK : SUITE_CERTIFICATE;
+    this.suite = options.psk
+      ? SUITE_PSK
+      : options.certSuite === 'ccm8'
+        ? SUITE_CERTIFICATE_CCM8
+        : SUITE_CERTIFICATE;
     this.mtu = mtu;
     this.mfl = options.maxFragmentLength;
     this.verifyPeerChain = options.verifyPeerChain;
@@ -457,6 +551,18 @@ export class DtlsClient {
   /** The fragment length the appliance echoed, or undefined if it did not. */
   get negotiatedFragmentLength(): number | undefined {
     return this.mflAgreed ? this.mfl : undefined;
+  }
+
+  /**
+   * Derive a key from the established session with the TLS 1.2 PRF over the
+   * master secret. OCF ownership transfer uses this to agree an OwnerPSK
+   * without ever sending it: `label` is the method string (e.g.
+   * `oic.sec.doxm.mfgcert`) and `seed` is the owner UUID followed by the
+   * device UUID, 16 raw bytes each. Both ends compute the same bytes.
+   */
+  exportKey(label: string, seed: Buffer, length: number): Buffer {
+    if (this.state !== 'established') throw new DtlsError('session is not established');
+    return prf(this.masterSecret, label, seed, length);
   }
 
   /** Records waiting to be sent, each one its own datagram. */
@@ -1033,7 +1139,13 @@ export class DtlsClient {
       );
     }
 
-    this.finishFlight(GCM_KEY_LEN * 2 + GCM_SALT_LEN * 2, (keyBlock) => new GcmTransform(keyBlock));
+    // Both certificate suites use the same 40-byte key block (no MAC keys);
+    // only the record AEAD differs.
+    const transform =
+      this.suite === SUITE_CERTIFICATE_CCM8
+        ? (keyBlock: Buffer) => new Ccm8Transform(keyBlock)
+        : (keyBlock: Buffer) => new GcmTransform(keyBlock);
+    this.finishFlight(GCM_KEY_LEN * 2 + GCM_SALT_LEN * 2, transform);
   }
 
   /** ClientKeyExchange (identity, then our point), CCS, Finished. */

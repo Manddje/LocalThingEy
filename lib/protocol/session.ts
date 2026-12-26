@@ -32,15 +32,18 @@ import {
   OBSERVE_DEREGISTER,
   OBSERVE_REGISTER,
   OPT_ACCEPT,
+  OPT_BLOCK1,
   OPT_BLOCK2,
   OPT_CONTENT_FORMAT,
   OPT_ETAG,
   OPT_OBSERVE,
+  OPT_SIZE1,
   OPT_SIZE2,
   RequestTarget,
   TYPE_CON,
   TYPE_NON,
   blockFields,
+  blockValue,
   buildGet,
   classify,
   encodeMessage,
@@ -183,6 +186,31 @@ export function block2Szx(limit: number | undefined): number | undefined {
   throw new RangeError(`no Block2 size fits the negotiated fragment length of ${limit}`);
 }
 
+/** A non-negative integer as a minimal big-endian CoAP uint option value. */
+function uintToOption(value: number): Buffer {
+  const bytes: number[] = [];
+  for (let rest = value; rest > 0; rest = Math.floor(rest / 256)) bytes.unshift(rest & 0xff);
+  return Buffer.from(bytes);
+}
+
+/**
+ * The Block1 SZX a write must use so each request fits the negotiated
+ * fragment length: 1024-byte blocks unless a smaller one is needed. The
+ * probe allows for the largest Block1 and Size1 options the request carries.
+ */
+export function block1Szx(options: readonly CoapOption[], limit: number | undefined): number {
+  if (limit === undefined) return BLOCK_SZX;
+  for (let szx = BLOCK_SZX; szx >= 0; szx -= 1) {
+    const probe: CoapOption[] = [
+      ...options,
+      { number: OPT_BLOCK1, value: blockValue(0, true, szx) },
+      { number: OPT_SIZE1, value: uintToOption(0xffffff) },
+    ];
+    if (requestSize(probe, Buffer.alloc(1 << (szx + 4))) <= limit) return szx;
+  }
+  throw new RangeError(`no Block1 size fits the negotiated fragment length of ${limit}`);
+}
+
 function blockNumMatches(message: CoapMessage, num: number, szx: number): boolean {
   if (!isSuccess(message.code)) return true;
   const block2 = optionValues(message.options, OPT_BLOCK2);
@@ -234,6 +262,15 @@ export class DtlsCoapSession extends EventEmitter {
   /** The DTLS fragment length in force, which caps every message. */
   get negotiatedFragmentLength(): number | undefined {
     return this.channel.negotiatedFragmentLength;
+  }
+
+  /**
+   * Derive a key from the DTLS session (TLS 1.2 PRF), for OCF ownership
+   * transfer's OwnerPSK. Throws on a transport that cannot export one.
+   */
+  exportKey(label: string, seed: Buffer, length: number): Buffer {
+    if (!this.channel.exportKey) throw new Error('this transport cannot export keying material');
+    return this.channel.exportKey(label, seed, length);
   }
 
   // -- requests ---------------------------------------------------------------
@@ -371,10 +408,12 @@ export class DtlsCoapSession extends EventEmitter {
     const options = targetOptions(target);
     options.push({ number: OPT_CONTENT_FORMAT, value: CF_CBOR }, { number: OPT_ACCEPT, value: CF_CBOR });
     const limit = this.negotiatedFragmentLength;
-    if (body.length > 1 << (BLOCK_SZX + 4) || (limit !== undefined && requestSize(options, body) > limit)) {
-      throw new RangeError('the body needs a Block1 upload, which is not supported yet');
-    }
     const deadline = Date.now() + timeoutMs;
+    // A body that fits one block, and one datagram under any fragment length,
+    // goes in a single request; otherwise it is split with Block1.
+    if (body.length > 1 << (BLOCK_SZX + 4) || (limit !== undefined && requestSize(options, body) > limit)) {
+      return this.postBlockwise(options, body, limit, deadline);
+    }
     await this.pace();
     const exchange = this.register(this.nextToken());
     try {
@@ -389,16 +428,82 @@ export class DtlsCoapSession extends EventEmitter {
           payload: body,
         }),
       );
-      for (;;) {
-        if (exchange.error) throw exchange.error;
-        const message = exchange.messages.shift();
-        if (message) return { code: message.code, payload: message.payload };
-        const remaining = deadline - Date.now();
-        if (remaining <= 0) throw new SessionTimeoutError();
-        await exchange.wait(remaining);
-      }
+      const message = await this.awaitResponse(exchange, deadline);
+      return { code: message.code, payload: message.payload };
     } finally {
       this.unregister(exchange);
+    }
+  }
+
+  /**
+   * Upload a body too large for one request with Block1 (RFC 7959). Each
+   * block is one confirmable POST on a shared token; the appliance answers a
+   * non-final block with 2.31 Continue, and the last block with the real
+   * response. A non-success answer at any block ends the upload and is
+   * returned as-is. Sent once per block, like a plain POST: a lost block is
+   * the caller's to retry, because appliances do not de-duplicate writes.
+   */
+  private async postBlockwise(
+    options: CoapOption[],
+    body: Buffer,
+    limit: number | undefined,
+    deadline: number,
+  ): Promise<CoapResponse> {
+    const szx = block1Szx(options, limit);
+    const blockSize = 1 << (szx + 4);
+    const count = Math.max(1, Math.ceil(body.length / blockSize));
+    // One token for the whole transfer: the appliance correlates the blocks
+    // of a Block1 upload by it.
+    const token = this.nextToken();
+    for (let num = 0; num < count; num += 1) {
+      const more = num < count - 1;
+      const slice = body.subarray(num * blockSize, (num + 1) * blockSize);
+      const blockOptions: CoapOption[] = [
+        ...options,
+        { number: OPT_BLOCK1, value: blockValue(num, more, szx) },
+      ];
+      if (num === 0) blockOptions.push({ number: OPT_SIZE1, value: uintToOption(body.length) });
+      await this.pace();
+      this.checkLive();
+      const exchange = this.register(token);
+      try {
+        this.send(
+          encodeMessage({
+            type: TYPE_CON,
+            code: METHOD_POST,
+            mid: exchange.mid,
+            token,
+            options: blockOptions,
+            payload: slice,
+          }),
+        );
+        const message = await this.awaitResponse(exchange, deadline);
+        // The appliance refused the write, or finished early: hand it back.
+        if (!more || !isSuccess(message.code)) {
+          return { code: message.code, payload: message.payload };
+        }
+        // A continuation must echo the Block1 number it has consumed.
+        const echo = optionValues(message.options, OPT_BLOCK1);
+        if (echo.length === 1 && blockFields(echo[0]).num !== num) {
+          throw new BlockwiseError('appliance acknowledged the wrong Block1 number');
+        }
+      } finally {
+        this.unregister(exchange);
+      }
+    }
+    // Unreachable: the final block returns inside the loop.
+    throw new SessionTimeoutError();
+  }
+
+  /** Wait for a response to one registered exchange, within the deadline. */
+  private async awaitResponse(exchange: Exchange, deadline: number): Promise<CoapMessage> {
+    for (;;) {
+      if (exchange.error) throw exchange.error;
+      const message = exchange.messages.shift();
+      if (message) return message;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new SessionTimeoutError();
+      await exchange.wait(remaining);
     }
   }
 
