@@ -154,10 +154,13 @@ pairing screen warns about this before it runs.
 Under the hood this is OCF ownership transfer with the manufacturer-certificate
 method (`oxms` includes `2`), the standards-based method Samsung appliances
 advertise. The app selects the method in the clear, opens a DTLS session with
-the AES-128-CCM_8 certificate ciphersuite, writes the owner credential, ACL and
-onboarding state under `/oic/sec`, and derives an OwnerPSK from the session
-that is never sent on the wire. The key is then stored exactly like a
-hand-entered PSK, so the ordinary connection path takes over.
+the AES-128-CCM_8 certificate ciphersuite, claims ownership and writes the
+owner credential under `/oic/sec`, and derives an OwnerPSK from the session
+that is never sent on the wire. It then reconnects with that key and only
+over that session writes the ACL, marks the appliance owned and sets the
+onboarding state, so a key the two ends do not share fails before the
+appliance has an owner. The key is then stored exactly like a hand-entered
+PSK, so the ordinary connection path takes over.
 
 > **Not yet verified on hardware.** The sequence is ported faithfully from the
 > Apache-2.0 IoTivity reference and is covered by unit tests, but it has not

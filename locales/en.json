@@ -63,6 +63,7 @@
     "ownership_unreachable": "Could not reach the appliance to start ownership transfer. Check the address and that it is on your network.",
     "ownership_no_secure_port": "The appliance did not advertise a secure port for ownership transfer.",
     "ownership_failed": "Ownership transfer failed. The appliance may need another factory reset before trying again.",
+    "ownership_key_rejected": "The appliance did not accept the key Homey generated, so Homey has not become its owner. Switch the appliance off and on, or factory-reset it, and try again.",
     "ownership_verify_failed": "Ownership transfer completed but the appliance did not answer with the new key. Try a factory reset and add it again."
   },
   "zones": {

@@ -18,16 +18,27 @@
  *
  * The OwnerPSK is derived from the OTM DTLS session, identically on both
  * ends, and never travels on the wire: the `/oic/sec/cred` POST carries empty
- * private data. After a successful transfer the appliance speaks the ordinary
- * ECDHE-PSK profile with this key, so the stored result is a `PskSecret` the
- * normal connection path uses unchanged.
+ * private data. As in the reference, the certificate session ends there: the
+ * rest of the sequence (ACL, `owned`, the onboarding state) runs over a new
+ * ECDHE-PSK session keyed with the OwnerPSK. That handshake is the proof
+ * both ends hold the same key, and it comes before the appliance is marked
+ * owned, so a key that does not match leaves it unowned instead of owned by
+ * a key nobody has. After a successful transfer the stored result is a
+ * `PskSecret` the normal connection path uses unchanged.
  */
 import { X509Certificate } from 'node:crypto';
 
 import { Encoder } from 'cbor-x';
 
 import { localSourcePort } from './channel';
-import { ClientCredential, PskSecret, loadCredential, normalizePskIdentity, uuidFromSubject } from './credentials';
+import {
+  ClientCredential,
+  PskSecret,
+  dtlsCredential,
+  loadCredential,
+  normalizePskIdentity,
+  uuidFromSubject,
+} from './credentials';
 import { OcfClient } from './ocf';
 import { DoxmState, readDoxmState, writePlaintext } from './plaintext';
 
@@ -143,17 +154,18 @@ export interface SecureOcf {
 }
 
 /**
- * The 128-bit OwnerPSK, derived from the OTM session exactly as IoTivity's
- * `CAGenerateOwnerPSK` does: the TLS 1.2 PRF over the DTLS master secret with
- * the method label and the owner and device UUIDs (16 raw bytes each) as the
- * seed. The appliance derives the same bytes at its end.
+ * The 128-bit OwnerPSK, derived from the OTM session as IoTivity's
+ * `CAGenerateOwnerPSK` does: the session's key block is the PRF secret, the
+ * method string the label, and the owner and device UUIDs (16 raw bytes
+ * each, owner first) the seed. `exportKey` does the session half; the
+ * appliance derives the same bytes at its end.
  */
 export function deriveOwnerPsk(client: SecureOcf, ownerUuid: string, deviceUuid: string): Buffer {
   const seed = Buffer.concat([uuidBytes(ownerUuid), uuidBytes(deviceUuid)]);
   return client.exportKey(MFGCERT_LABEL, seed, OWNER_PSK_LENGTH);
 }
 
-// -- the secure half of the sequence (testable) -------------------------------
+// -- the secure sequence, one function per session (testable) ----------------
 
 export interface SecureProvisionResult {
   deviceUuid: string;
@@ -162,14 +174,16 @@ export interface SecureProvisionResult {
 }
 
 /**
- * Run the authenticated half of ownership transfer over an established OTM
- * session, in the order IoTivity does: read pstat and echo its operation
- * mode, claim ownership on doxm, read the device UUID, derive the OwnerPSK,
- * write the owner credential and ACL, mark the device owned, then step it
- * RFOTM -> RFPRO -> RFNOP into normal operation. Any non-success answer
- * throws (OcfResponseError from `write`).
+ * The first authenticated half of ownership transfer, over the OTM
+ * (certificate) session: read pstat and echo its operation mode, claim
+ * ownership on doxm, read the device UUID, derive the OwnerPSK, and write the
+ * owner credential. The appliance derives and stores the same key when it
+ * takes that credential, and from then on expects the owner on a PSK session,
+ * so the caller closes this one and runs {@link completeOverSession} on a
+ * new session keyed with the result. Any non-success answer throws
+ * (OcfResponseError from `write`).
  */
-export async function provisionOverSession(
+export async function claimOverSession(
   client: SecureOcf,
   ownerUuid: string,
   log: (message: string) => void = () => undefined,
@@ -195,6 +209,21 @@ export async function provisionOverSession(
 
   log('writing owner credential');
   await client.write(OIC_SEC_CRED, ownerCredPayload(ownerUuid));
+
+  return { deviceUuid, pskKey: ownerPsk.toString('hex') };
+}
+
+/**
+ * The second half, over a session authenticated with the OwnerPSK: write the
+ * owner ACL, mark the device owned, then step it RFOTM -> RFPRO -> RFNOP into
+ * normal operation. Nothing here runs unless the PSK handshake succeeded, so
+ * the appliance is never marked owned on a key we could not prove we share.
+ */
+export async function completeOverSession(
+  client: Pick<SecureOcf, 'write'>,
+  ownerUuid: string,
+  log: (message: string) => void = () => undefined,
+): Promise<void> {
   log('writing owner ACL');
   await client.write(OIC_SEC_ACL2, ownerAclPayload(ownerUuid));
   log('marking the device owned');
@@ -203,8 +232,18 @@ export async function provisionOverSession(
   await client.write(OIC_SEC_PSTAT, toRfproPayload());
   log('transitioning RFNOP');
   await client.write(OIC_SEC_PSTAT, toRfnopPayload());
+}
 
-  return { deviceUuid, pskKey: ownerPsk.toString('hex') };
+/**
+ * The OwnerPSK handshake failed after the appliance took the owner
+ * credential: the two ends did not derive the same key, or the appliance did
+ * not switch to its PSK suite. The appliance has not been marked owned.
+ */
+export class OwnerKeyRejectedError extends Error {
+  constructor(cause: unknown) {
+    super(`the appliance did not accept the derived OwnerPSK: ${cause instanceof Error ? cause.message : String(cause)}`);
+    this.name = 'OwnerKeyRejectedError';
+  }
 }
 
 // -- orchestrator -------------------------------------------------------------
@@ -263,8 +302,12 @@ export interface TakeOwnershipResult {
  *
  * Preconditions are checked first (the device must be unowned and must offer
  * the manufacturer-certificate method), then the method is selected in plain
- * text, an OTM DTLS session is opened with the AES-128-CCM_8 certificate
- * suite, and the authenticated sequence runs over it.
+ * text and an OTM DTLS session is opened with the AES-128-CCM_8 certificate
+ * suite. Ownership is claimed and the owner credential written over it; that
+ * session is then closed and the transfer is finished over an ECDHE-PSK
+ * session keyed with the derived OwnerPSK, from the same source port. An
+ * {@link OwnerKeyRejectedError} means that second handshake failed and the
+ * appliance was left unowned.
  */
 export async function takeOwnership(options: TakeOwnershipOptions): Promise<TakeOwnershipResult> {
   const log = options.log ?? (() => undefined);
@@ -291,22 +334,38 @@ export async function takeOwnership(options: TakeOwnershipOptions): Promise<Take
 
   // Open the OTM session with the manufacturer-certificate ciphersuite.
   log(`opening the ownership-transfer session on ${options.host}:${options.securePort}`);
-  const keys = loadCredential(options.credential);
-  const client = await OcfClient.connect({
-    ...keys,
-    certSuite: 'ccm8',
+  const endpoint = {
     host: options.host,
     port: options.securePort,
-    maxFragmentLength: options.mfl ? 1024 : undefined,
+    maxFragmentLength: options.mfl ? (1024 as const) : undefined,
     localPort: localSourcePort(options.host, options.earlierHosts),
     handshakeTimeoutMs: 12000,
-  });
+  };
+  const otm = await OcfClient.connect({ ...loadCredential(options.credential), certSuite: 'ccm8', ...endpoint });
+  let claimed: SecureProvisionResult;
   try {
-    const { deviceUuid, pskKey } = await provisionOverSession(client, ownerUuid, log);
-    return { deviceUuid, psk: { pskIdentity: ownerUuid, pskKey } };
+    claimed = await claimOverSession(otm, ownerUuid, log);
   } finally {
-    await client.close().catch(() => undefined);
+    // The reference closes the OTM session here: the appliance now expects
+    // the owner on its PSK suite.
+    await otm.close().catch(() => undefined);
   }
+  const psk: PskSecret = { pskIdentity: ownerUuid, pskKey: claimed.pskKey };
+
+  // Reconnect with the OwnerPSK before anything marks the appliance owned.
+  log('reconnecting with the OwnerPSK');
+  let owner: OcfClient;
+  try {
+    owner = await OcfClient.connect({ ...dtlsCredential(psk), ...endpoint });
+  } catch (error) {
+    throw new OwnerKeyRejectedError(error);
+  }
+  try {
+    await completeOverSession(owner, ownerUuid, log);
+  } finally {
+    await owner.close().catch(() => undefined);
+  }
+  return { deviceUuid: claimed.deviceUuid, psk };
 }
 
 /** Our owner UUID, read from the subject of the app's client certificate. */

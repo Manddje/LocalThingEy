@@ -1,9 +1,10 @@
 /**
  * OCF ownership transfer: the payload builders, the OwnerPSK derivation, the
- * authenticated sequence over a scripted session, and the precondition
- * refusals. No device and no socket are involved — the DTLS session is a fake
- * that records the ordered reads and writes. Transfer against a real
- * appliance cannot be exercised in this environment.
+ * two halves of the authenticated sequence (certificate session, then
+ * OwnerPSK session) over a scripted session, and the precondition refusals.
+ * No device and no socket are involved — the DTLS session is a fake that
+ * records the ordered reads and writes. Transfer against a real appliance
+ * cannot be exercised in this environment.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -13,11 +14,12 @@ import {
   OWNER_PSK_LENGTH,
   OwnershipPreconditionError,
   assertCanTakeOwnership,
+  claimOverSession,
+  completeOverSession,
   deriveOwnerPsk,
   finalizeDoxmPayload,
   ownerAclPayload,
   ownerCredPayload,
-  provisionOverSession,
   selectOxmPayload,
   setOwnerPayload,
   toRfnopPayload,
@@ -107,28 +109,26 @@ test('deriveOwnerPsk uses the method label and owner++device seed', () => {
   assert.ok(deriveOwnerPsk(new FakeSession({}), OWNER, DEVICE).equals(key));
 });
 
-test('provisionOverSession runs the sequence in the OCF order', async () => {
+test('claimOverSession claims ownership and stops after the owner credential', async () => {
   const session = new FakeSession({
     '/oic/sec/pstat': { om: 4 },
     '/oic/sec/doxm': { deviceuuid: DEVICE },
   });
-  const result = await provisionOverSession(session, OWNER);
+  const result = await claimOverSession(session, OWNER);
 
   assert.equal(result.deviceUuid, DEVICE);
   assert.equal(result.pskKey, deriveOwnerPsk(new FakeSession({}), OWNER, DEVICE).toString('hex'));
 
+  // Nothing past the credential runs on the certificate session: the ACL,
+  // `owned` and the dos transitions wait for the OwnerPSK session.
   assert.deepEqual(
     session.calls.map((call) => `${call.op} ${call.href}`),
     [
       'read /oic/sec/pstat',
       'write /oic/sec/pstat', // operation mode
-      'write /oic/sec/doxm', // claim ownership
-      'read /oic/sec/doxm', // device uuid
+      'write /oic/sec/doxm', // devowneruuid
+      'read /oic/sec/doxm', // deviceuuid
       'write /oic/sec/cred', // owner credential
-      'write /oic/sec/acl2', // owner ACL
-      'write /oic/sec/doxm', // owned
-      'write /oic/sec/pstat', // RFPRO
-      'write /oic/sec/pstat', // RFNOP
     ],
   );
 
@@ -136,30 +136,68 @@ test('provisionOverSession runs the sequence in the OCF order', async () => {
   assert.deepEqual(writes[0].value, { om: 4 });
   assert.deepEqual(writes[1].value, setOwnerPayload(OWNER));
   assert.deepEqual(writes[2].value, ownerCredPayload(OWNER));
-  assert.deepEqual(writes[3].value, ownerAclPayload(OWNER));
-  assert.deepEqual(writes[4].value, finalizeDoxmPayload(OWNER));
-  assert.deepEqual(writes[5].value, toRfproPayload());
-  assert.deepEqual(writes[6].value, toRfnopPayload());
 });
 
-test('provisionOverSession skips the operation-mode write when pstat has none', async () => {
+test('claimOverSession derives the key before it writes the credential', async () => {
+  const session = new FakeSession({ '/oic/sec/pstat': { om: 4 }, '/oic/sec/doxm': { deviceuuid: DEVICE } });
+  let exportedAtCredWrite = -1;
+  const write = session.write.bind(session);
+  session.write = async (href: string, value: unknown) => {
+    if (href === '/oic/sec/cred') exportedAtCredWrite = session.exported.length;
+    return write(href, value);
+  };
+  await claimOverSession(session, OWNER);
+  assert.equal(exportedAtCredWrite, 1);
+});
+
+test('claimOverSession skips the operation-mode write when pstat has none', async () => {
   const session = new FakeSession({ '/oic/sec/pstat': {}, '/oic/sec/doxm': { deviceuuid: DEVICE } });
-  await provisionOverSession(session, OWNER);
-  const pstatWrites = session.calls.filter((call) => call.op === 'write' && call.href === '/oic/sec/pstat');
-  // Only the two dos transitions, no operation-mode echo.
-  assert.deepEqual(pstatWrites.map((call) => call.value), [toRfproPayload(), toRfnopPayload()]);
+  await claimOverSession(session, OWNER);
+  assert.ok(!session.calls.some((call) => call.op === 'write' && call.href === '/oic/sec/pstat'));
 });
 
-test('provisionOverSession stops if a write is rejected', async () => {
+test('claimOverSession stops if a write is rejected', async () => {
   const session = new FakeSession({ '/oic/sec/pstat': { om: 4 }, '/oic/sec/doxm': { deviceuuid: DEVICE } });
   session.write = async (href: string) => {
     session.calls.push({ op: 'write', href });
-    if (href === '/oic/sec/cred') throw new Error('4.03 forbidden');
+    if (href === '/oic/sec/doxm') throw new Error('4.03 forbidden');
     return {};
   };
-  await assert.rejects(provisionOverSession(session, OWNER), /forbidden/);
-  // It never reached the ACL write or the dos transitions.
-  assert.ok(!session.calls.some((call) => call.href === '/oic/sec/acl2'));
+  await assert.rejects(claimOverSession(session, OWNER), /forbidden/);
+  // It never reached the credential write, and derived no key.
+  assert.ok(!session.calls.some((call) => call.href === '/oic/sec/cred'));
+  assert.equal(session.exported.length, 0);
+});
+
+test('completeOverSession finishes the transfer in the OCF order', async () => {
+  const session = new FakeSession({});
+  await completeOverSession(session, OWNER);
+  assert.deepEqual(
+    session.calls.map((call) => `${call.op} ${call.href}`),
+    [
+      'write /oic/sec/acl2', // owner ACL
+      'write /oic/sec/doxm', // owned
+      'write /oic/sec/pstat', // RFPRO
+      'write /oic/sec/pstat', // RFNOP
+    ],
+  );
+  assert.deepEqual(
+    session.calls.map((call) => call.value),
+    [ownerAclPayload(OWNER), finalizeDoxmPayload(OWNER), toRfproPayload(), toRfnopPayload()],
+  );
+  // The key comes from the certificate session, never from this one.
+  assert.equal(session.exported.length, 0);
+});
+
+test('completeOverSession does not mark the device owned if the ACL is refused', async () => {
+  const session = new FakeSession({});
+  session.write = async (href: string) => {
+    session.calls.push({ op: 'write', href });
+    if (href === '/oic/sec/acl2') throw new Error('4.01 unauthorized');
+    return {};
+  };
+  await assert.rejects(completeOverSession(session, OWNER), /unauthorized/);
+  assert.ok(!session.calls.some((call) => call.href === '/oic/sec/doxm'));
 });
 
 test('assertCanTakeOwnership refuses an owned appliance', () => {

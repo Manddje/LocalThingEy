@@ -13,6 +13,7 @@ import { OCF_TYPES } from '../legacy/translate';
 import {
   ApplianceCredential,
   CredentialHint,
+  OwnerKeyRejectedError,
   OwnershipPreconditionError,
   PLAINTEXT_PORTS,
   PskSecret,
@@ -296,10 +297,10 @@ export abstract class ApplianceDriver extends Homey.Driver {
 
   /**
    * Take ownership of a factory-reset appliance over OCF, then add it with
-   * the app-generated key. The transfer establishes an OwnerPSK; we store it
-   * as `store.psk`, exactly like a hand-entered key, and re-probe once with
-   * it so the ordinary connection path validates the result and reads the
-   * device's identity and type.
+   * the app-generated key. The transfer establishes an OwnerPSK and proves
+   * it on a PSK session before the appliance is marked owned; we store it as
+   * `store.psk`, exactly like a hand-entered key, and re-probe once with it
+   * so the ordinary connection path reads the device's identity and type.
    */
   private async probeTakeOwnership(host: string, plaintextPort?: number): Promise<object> {
     const app = this.homey.app as unknown as OwnThingsApp;
@@ -338,6 +339,11 @@ export abstract class ApplianceDriver extends Homey.Driver {
     } catch (error) {
       if (error instanceof OwnershipPreconditionError) {
         throw new Error(this.homey.__(`errors.ownership_${error.reason}`));
+      }
+      if (error instanceof OwnerKeyRejectedError) {
+        // The key check comes before the appliance is marked owned.
+        this.error('The appliance did not accept the derived OwnerPSK', error);
+        throw new Error(this.homey.__('errors.ownership_key_rejected'));
       }
       this.error('Ownership transfer failed', error);
       throw new Error(this.homey.__('errors.ownership_failed'));

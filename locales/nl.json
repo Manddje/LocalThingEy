@@ -63,6 +63,7 @@
     "ownership_unreachable": "Kon het apparaat niet bereiken om de overdracht te starten. Controleer het adres en of het op je netwerk zit.",
     "ownership_no_secure_port": "Het apparaat gaf geen beveiligde poort op voor de eigendomsoverdracht.",
     "ownership_failed": "Eigendomsoverdracht mislukt. Mogelijk is opnieuw een fabrieksreset nodig voordat je het nog eens probeert.",
+    "ownership_key_rejected": "Het apparaat accepteerde de sleutel die Homey heeft aangemaakt niet, dus Homey is geen eigenaar geworden. Zet het apparaat uit en weer aan, of voer een fabrieksreset uit, en probeer het opnieuw.",
     "ownership_verify_failed": "De overdracht is voltooid, maar het apparaat antwoordde niet met de nieuwe sleutel. Doe een fabrieksreset en voeg het opnieuw toe."
   },
   "zones": {
