@@ -96,6 +96,10 @@ export function mapCycle(resources: Resources, program: string | undefined): Val
   if (percentage !== undefined) out.progress = Math.min(100, Math.max(0, percentage));
 
   if (program !== undefined) out.program = program;
+  // The picker, on appliances that list their courses. One on the 8888
+  // bridge lists none, and takes no course either.
+  const selected = courseCode(resources);
+  if (selected !== undefined && courseCodes(resources).length > 0) out.program_select = selected;
 
   mapPower(resources, out);
   mapEnergy(resources, out);
@@ -195,14 +199,20 @@ export function courseAllows(resources: Resources, kind: number): number[] | und
   return undefined;
 }
 
-/** The selectable courses with their names in `language`, for a picker. */
+/**
+ * The selectable courses with their names in `language`, for a picker. The
+ * selected course is among them, also where the appliance leaves it out.
+ */
 export function courseChoices(
   resources: Resources,
   catalog: string | undefined,
   language: string,
 ): { id: string; name: string }[] {
   const names = catalog ? COURSES[catalog] : undefined;
-  return courseCodes(resources).map((id) => {
+  const codes = courseCodes(resources);
+  const selected = courseCode(resources);
+  if (selected !== undefined && codes.length > 0 && !codes.includes(selected)) codes.push(selected);
+  return codes.map((id) => {
     const name = names?.[id];
     return { id, name: (language === 'nl' ? name?.nl : undefined) ?? name?.en ?? id };
   });

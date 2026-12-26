@@ -1014,6 +1014,7 @@
         "remaining_time",
         "progress",
         "program",
+        "program_select",
         "onoff",
         "child_lock",
         "remote_control",
@@ -1120,6 +1121,7 @@
         "remaining_time",
         "progress",
         "program",
+        "program_select",
         "dry_level",
         "wrinkle_prevent",
         "onoff",
@@ -1623,6 +1625,7 @@
         "remaining_time",
         "progress",
         "program",
+        "program_select",
         "water_temperature",
         "spin_level",
         "rinse_cycles",
@@ -1988,6 +1991,26 @@
       "getable": true,
       "setable": false,
       "uiComponent": "sensor",
+      "icon": "/assets/capabilities/program.svg"
+    },
+    "program_select": {
+      "type": "enum",
+      "title": {
+        "en": "Select program",
+        "nl": "Programma kiezen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "00",
+          "title": {
+            "en": "Program",
+            "nl": "Programma"
+          }
+        }
+      ],
       "icon": "/assets/capabilities/program.svg"
     },
     "purifier_mode": {

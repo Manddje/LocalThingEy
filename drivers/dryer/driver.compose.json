@@ -13,6 +13,7 @@
     "remaining_time",
     "progress",
     "program",
+    "program_select",
     "dry_level",
     "wrinkle_prevent",
     "onoff",

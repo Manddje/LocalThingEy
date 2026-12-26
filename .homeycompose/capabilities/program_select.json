@@ -1,0 +1,20 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Select program",
+    "nl": "Programma kiezen"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    {
+      "id": "00",
+      "title": {
+        "en": "Program",
+        "nl": "Programma"
+      }
+    }
+  ],
+  "icon": "/assets/capabilities/program.svg"
+}

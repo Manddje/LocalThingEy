@@ -13,6 +13,7 @@ test('maps a dishwasher at the end of its program', () => {
     remaining_time: 1,
     progress: 100,
     program: 'AI Wash',
+    program_select: '0E',
     onoff: true,
     meter_power: 112.3,
     meter_water: 1.445,

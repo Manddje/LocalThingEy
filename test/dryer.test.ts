@@ -12,6 +12,7 @@ test('maps an idle DV90BB5245AES1', () => {
     remaining_time: 0,
     progress: 1,
     program: 'Cotton',
+    program_select: '16',
     onoff: false,
     meter_power: 677.3,
     child_lock: false,

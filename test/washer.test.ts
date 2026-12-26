@@ -20,6 +20,7 @@ test('maps a running WW90CGC', () => {
     remaining_time: 92,
     progress: 58,
     program: 'Eco 40-60',
+    program_select: '1C',
     onoff: true,
     meter_power: 87.5,
     meter_water: 13.32,
@@ -198,4 +199,17 @@ test('offers the spin speeds and rinses the selected program takes', () => {
   assert.deepEqual(dialCommand(on('1B'), 'rinses', '3'), { href: '/washer/vs/0', body: { 'x.com.samsung.da.rinseCycles': '3' } });
   assert.equal(dialCommand(on('7F', { 'x.com.samsung.da.spinLevel': '800' }), 'spin', '1200'), undefined);
   assert.equal(dialCommand(on('06'), 'rinses', '5'), undefined);
+});
+
+test('the program picker holds the selected program, on machines that list their programs', () => {
+  const mine = own('washer-ww90cgc');
+  assert.equal(mapWasher(mine).program_select, '1C');
+  assert.equal(mapWasher(mine, 'nl').program, 'Eco 40-60');
+  // No list, no picker: the capability is then removed.
+  const unlisted = patch(mine, '/course/vs/0', { 'x.com.samsung.da.supportedOptions': undefined });
+  assert.equal('program_select' in mapWasher(unlisted), false);
+  // A selected program the machine's own list leaves out is still a choice, so the picker can show it.
+  const listed = patch(mine, '/wm/editcourse/vs/0', { 'x.com.samsung.da.editCourseList': 'EditCourseList_1B25' });
+  assert.deepEqual(courseChoices(listed, WASHER.courseCatalog?.(listed), 'nl').map((choice) => choice.id), ['1B', '25', '1C']);
+  assert.equal(courseCommand(listed, '1C'), undefined);
 });

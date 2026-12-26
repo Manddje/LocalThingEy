@@ -104,6 +104,7 @@ switched on at the appliance; stopping does not. The program card lists the
 programs the appliance itself reports, and selects one without starting it.
 A washer also has cards for the water temperature, the spin speed and the
 number of rinses, each with what the selected program takes.
+The program can also be picked on the device itself.
 The refrigerator, air conditioner and air purifier have Flow cards for their
 own controls and for a fridge door opening.
 
