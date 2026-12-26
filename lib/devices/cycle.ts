@@ -178,6 +178,9 @@ export function courseCodes(resources: Resources): string[] {
 }
 
 /** Option groups in a course's record: what the course allows for one dial. */
+/** The program as a name, and the picker that replaces it where the appliance lists its programs. */
+export const PROGRAM_PICKER = { program: 'program_select' } as const;
+
 export const OPTION_WATER_TEMPERATURE = 0x8;
 export const OPTION_RINSE = 0x9;
 export const OPTION_SPIN = 0xa;

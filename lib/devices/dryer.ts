@@ -3,7 +3,7 @@
  * tables (MIT).
  */
 import { ApplianceType, HREF_KIDS_LOCK, HREF_POWER, HREF_REMOTE_CONTROL, Resources, SAMSUNG, Values, text } from './common';
-import { HREF_COURSE, HREF_STATE, courseName, courseTable, mapCycle } from './cycle';
+import { HREF_COURSE, HREF_STATE, courseName, courseTable, mapCycle, PROGRAM_PICKER } from './cycle';
 
 const HREF_DRYER = '/washer/vs/0';
 // Some boards put a dryer's course table on the washer resource.
@@ -44,4 +44,5 @@ export const DRYER: ApplianceType = {
   observeHrefs: [HREF_STATE, HREF_POWER, HREF_DRYER, HREF_COURSE, HREF_KIDS_LOCK, HREF_REMOTE_CONTROL],
   map: mapDryer,
   courseCatalog: catalog,
+  pickers: PROGRAM_PICKER,
 };

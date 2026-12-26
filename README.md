@@ -105,7 +105,8 @@ programs the appliance itself reports, and selects one without starting it.
 A washer also has cards for the water temperature, the spin speed and the
 number of rinses, each with what the selected program takes.
 On the device itself the program can be picked too, and on a washer the
-temperature, spin speed and rinses.
+temperature, spin speed and rinses. A picker takes the place of the plain
+value; an appliance without one, such as one on port 8888, keeps the value.
 The refrigerator, air conditioner and air purifier have Flow cards for their
 own controls and for a fridge door opening.
 

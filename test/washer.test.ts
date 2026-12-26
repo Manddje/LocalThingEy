@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { minutes, remoteControlEnabled } from '../lib/devices/common';
+import { capabilityChanges, minutes, remoteControlEnabled } from '../lib/devices/common';
 import { mergeRep } from '../lib/appliance/connection';
 import { courseChoices, courseCode, courseCodes, courseCommand, cycleActive, stateCommand } from '../lib/devices/cycle';
 import { DISHWASHER } from '../lib/devices/dishwasher';
@@ -241,4 +241,29 @@ test('the dial pickers hold the current values, for the dials the machine lists'
   assert.equal(mapWasher(unlisted).spin_level, '1400');
   const odd = patch(mine, '/washer/vs/0', { 'x.com.samsung.da.rinseCycles': '9' });
   assert.equal('rinse_cycles_select' in mapWasher(odd), false);
+});
+
+test('a value shown gives way to its picker, and comes back without one', () => {
+  const declared = ['program', 'program_select', 'water_temperature', 'water_temperature_select', 'spin_level', 'spin_level_select', 'rinse_cycles', 'rinse_cycles_select', 'onoff'];
+  const changes = (values: Record<string, unknown>, has: string[], prune = false) =>
+    capabilityChanges(declared, (capability) => has.includes(capability), values as never, WASHER.buttons, prune, WASHER.pickers);
+  const mine = mapWasher(own('washer-ww90cgc'));
+
+  // The four plain values go, also outside the first full read, and are not added again.
+  assert.deepEqual(changes(mine, declared), { add: [], remove: ['program', 'water_temperature', 'spin_level', 'rinse_cycles'] });
+  assert.deepEqual(changes(mine, ['program_select', 'onoff']), {
+    add: ['water_temperature_select', 'spin_level_select', 'rinse_cycles_select'],
+    remove: [],
+  });
+
+  // A machine on the 8888 bridge has no pickers: it keeps the values and loses the pickers at the first full read.
+  const bridge = Object.fromEntries(Object.entries(mine).filter(([capability]) => !capability.endsWith('_select')));
+  assert.deepEqual(changes(bridge, declared, true), {
+    add: [],
+    remove: ['program_select', 'water_temperature_select', 'spin_level_select', 'rinse_cycles_select'],
+  });
+  assert.deepEqual(changes(bridge, ['onoff']).add, ['program', 'water_temperature', 'spin_level', 'rinse_cycles']);
+
+  assert.deepEqual(DRYER.pickers, { program: 'program_select' });
+  assert.deepEqual(DISHWASHER.pickers, { program: 'program_select' });
 });

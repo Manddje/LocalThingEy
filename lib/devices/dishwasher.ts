@@ -3,7 +3,7 @@
  */
 import { COURSES } from './courses';
 import { ApplianceType, HREF_KIDS_LOCK, HREF_POWER, HREF_REMOTE_CONTROL, Resources, Values, consumerModel } from './common';
-import { HREF_COURSE, HREF_STATE, courseName, mapCycle } from './cycle';
+import { HREF_COURSE, HREF_STATE, courseName, mapCycle, PROGRAM_PICKER } from './cycle';
 
 /**
  * Course names differ by model; a model with its own catalog uses it, every
@@ -24,4 +24,5 @@ export const DISHWASHER: ApplianceType = {
   observeHrefs: [HREF_STATE, HREF_POWER, HREF_COURSE, HREF_KIDS_LOCK, HREF_REMOTE_CONTROL],
   map: mapDishwasher,
   courseCatalog: catalog,
+  pickers: PROGRAM_PICKER,
 };

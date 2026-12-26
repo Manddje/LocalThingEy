@@ -32,13 +32,20 @@ export interface ApplianceType {
    * and the capability each one comes and goes with.
    */
   readonly buttons?: Readonly<Record<string, string>>;
+  /**
+   * Capabilities that only show a value, and the picker that shows and sets
+   * the same. Where the appliance has the picker, the plain one goes.
+   */
+  readonly pickers?: Readonly<Record<string, string>>;
 }
 
 /**
  * Which declared capabilities to add and to remove for what the appliance
  * reports. One it reports is added when the device lacks it. On `prune`,
  * the first full read, the ones it does not report are removed. A button
- * counts as reported when the capability it belongs to is.
+ * counts as reported when the capability it belongs to is. A capability
+ * whose picker is reported is removed whenever the device has it, and comes
+ * back when the picker's value goes.
  */
 export function capabilityChanges(
   declared: readonly string[],
@@ -46,11 +53,13 @@ export function capabilityChanges(
   values: Values,
   buttons: Readonly<Record<string, string>> = {},
   prune = false,
+  pickers: Readonly<Record<string, string>> = {},
 ): { add: string[]; remove: string[] } {
-  const reported = (capability: string) => (buttons[capability] ?? capability) in values;
+  const replaced = (capability: string) => (pickers[capability] ?? '') in values;
+  const reported = (capability: string) => (buttons[capability] ?? capability) in values && !replaced(capability);
   return {
     add: declared.filter((capability) => reported(capability) && !has(capability)),
-    remove: prune ? declared.filter((capability) => !reported(capability) && has(capability)) : [],
+    remove: declared.filter((capability) => has(capability) && (replaced(capability) || (prune && !reported(capability)))),
   };
 }
 

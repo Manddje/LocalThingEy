@@ -208,6 +208,7 @@ export abstract class ApplianceDevice extends Homey.Device {
       values,
       this.type.buttons,
       prune,
+      this.type.pickers,
     );
     for (const capability of add) {
       await this.addCapability(capability);

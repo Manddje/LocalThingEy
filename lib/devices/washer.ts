@@ -3,7 +3,7 @@
  * LocalThings' washer and laundry tables (MIT).
  */
 import { ApplianceType, HREF_KIDS_LOCK, HREF_POWER, HREF_REMOTE_CONTROL, Resources, SAMSUNG, Values, field, number, text } from './common';
-import { HREF_COURSE, HREF_STATE, OPTION_RINSE, OPTION_SPIN, OPTION_WATER_TEMPERATURE, courseAllows, courseCode, courseName, courseTable, mapCycle } from './cycle';
+import { HREF_COURSE, HREF_STATE, OPTION_RINSE, OPTION_SPIN, OPTION_WATER_TEMPERATURE, courseAllows, courseCode, courseName, courseTable, mapCycle, PROGRAM_PICKER } from './cycle';
 
 const HREF_WASHER = '/washer/vs/0';
 const TABLE_HREFS = ['/st/washercourse/vs/0'];
@@ -141,4 +141,10 @@ export const WASHER: ApplianceType = {
   observeHrefs: [HREF_STATE, HREF_POWER, HREF_WASHER, HREF_COURSE, HREF_KIDS_LOCK, HREF_REMOTE_CONTROL],
   map: mapWasher,
   courseCatalog: catalog,
+  pickers: {
+    ...PROGRAM_PICKER,
+    water_temperature: DIAL_PICKERS.temperature,
+    spin_level: DIAL_PICKERS.spin,
+    rinse_cycles: DIAL_PICKERS.rinses,
+  },
 };
