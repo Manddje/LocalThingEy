@@ -6,7 +6,7 @@ import { mergeRep } from '../lib/appliance/connection';
 import { courseChoices, courseCode, courseCodes, courseCommand, cycleActive, stateCommand } from '../lib/devices/cycle';
 import { DISHWASHER } from '../lib/devices/dishwasher';
 import { DRYER } from '../lib/devices/dryer';
-import { WASHER, mapWasher, temperatureChoices, temperatureCommand } from '../lib/devices/washer';
+import { WASHER, dialChoices, dialCommand, mapWasher } from '../lib/devices/washer';
 import { localthings, own, patch } from './fixtures';
 
 // Read from a WW90CGC04AAEEN (DA_WM_TP1_21_COMMON) in the middle of a cycle.
@@ -142,12 +142,13 @@ test('offers the water temperatures the selected program takes', () => {
       'x.com.samsung.da.options': options.map((token) => (token.startsWith('Course_') ? `Course_${code}` : token)),
     });
   };
-  const ids = (resources: typeof mine) => temperatureChoices(resources).map((choice) => choice.id);
+  const ids = (resources: typeof mine, dial: 'temperature' | 'spin' | 'rinses' = 'temperature') =>
+    dialChoices(resources, dial).map((choice) => choice.id);
 
   // Eco 40-60 fixes its temperature; cotton takes cold to 90.
-  assert.deepEqual(temperatureChoices(mine, 'nl'), [{ id: '40', name: '40 °C' }]);
+  assert.deepEqual(dialChoices(mine, 'temperature', 'nl'), [{ id: '40', name: '40 °C' }]);
   assert.deepEqual(ids(withCourse('1B')), ['Cold', '20', '30', '40', '60', '90']);
-  assert.deepEqual(temperatureChoices(withCourse('1B'), 'nl')[0], { id: 'Cold', name: 'Koud' });
+  assert.deepEqual(dialChoices(withCourse('1B'), 'temperature', 'nl')[0], { id: 'Cold', name: 'Koud' });
   assert.deepEqual(ids(withCourse('06')), ['Cold', '20', '30', '40']);
   // The selected temperature stays in the list where the program would leave it out.
   assert.deepEqual(ids(withCourse('8F')), ['Cold', '40']);
@@ -155,12 +156,46 @@ test('offers the water temperatures the selected program takes', () => {
   assert.equal(ids(withCourse('87')).length, 7);
   assert.equal(ids(patch(withCourse('1B'), '/course/vs/0', { 'x.com.samsung.da.supportedOptions': undefined })).length, 7);
   // A machine without the dial has no choices.
-  assert.deepEqual(temperatureChoices(patch(mine, '/washer/vs/0', { 'x.com.samsung.da.supportedWaterTemperature': undefined })), []);
+  assert.deepEqual(dialChoices(patch(mine, '/washer/vs/0', { 'x.com.samsung.da.supportedWaterTemperature': undefined }), 'temperature'), []);
 
-  assert.deepEqual(temperatureCommand(withCourse('1B'), '60'), {
+  assert.deepEqual(dialCommand(withCourse('1B'), 'temperature', '60'), {
     href: '/washer/vs/0',
     body: { 'x.com.samsung.da.waterTemperature': '60' },
   });
-  assert.equal(temperatureCommand(mine, '60'), undefined); // Eco 40-60
-  assert.equal(temperatureCommand(withCourse('06'), '90'), undefined);
+  assert.equal(dialCommand(mine, 'temperature', '60'), undefined); // Eco 40-60
+  assert.equal(dialCommand(withCourse('06'), 'temperature', '90'), undefined);
+});
+
+test('offers the spin speeds and rinses the selected program takes', () => {
+  const mine = own('washer-ww90cgc');
+  const on = (code: string, washer: Record<string, unknown> = {}) => {
+    const options = (mine['/course/vs/0'] as Record<string, string[]>)['x.com.samsung.da.options'];
+    const course = options.map((token) => (token.startsWith('Course_') ? `Course_${code}` : token));
+    return patch(patch(mine, '/course/vs/0', { 'x.com.samsung.da.options': course }), '/washer/vs/0', washer);
+  };
+  const ids = (resources: typeof mine, dial: 'spin' | 'rinses') => dialChoices(resources, dial).map((choice) => choice.id);
+
+  // Cotton takes every speed; wool stops at 800, and keeps the speed it is set to.
+  assert.deepEqual(dialChoices(on('1B'), 'spin', 'nl').map((choice) => choice.name), [
+    'Spoelstop', 'Niet centrifugeren', '400 tpm', '800 tpm', '1000 tpm', '1200 tpm', '1400 tpm',
+  ]);
+  assert.deepEqual(ids(on('7F', { 'x.com.samsung.da.spinLevel': '800' }), 'spin'), ['RinseHold', 'NoSpin', '400', '800']);
+  assert.deepEqual(ids(on('7F'), 'spin'), ['RinseHold', 'NoSpin', '400', '800', '1400']);
+  assert.deepEqual(ids(on('1B'), 'rinses'), ['0', '1', '2', '3', '4', '5']);
+  assert.deepEqual(ids(on('06'), 'rinses'), ['0', '1', '2', '3']);
+
+  // Drum Clean+ on a Table_02 machine fixes all three.
+  const drumClean = patch(localthings('washer_device'), '/course/vs/0', {
+    'x.com.samsung.da.options': ['Course_29'],
+  });
+  for (const dial of ['temperature', 'spin', 'rinses'] as const) assert.equal(dialChoices(drumClean, dial).length, 1, dial);
+
+  // A 95 °C wash rinses at least twice on this board.
+  const hot = on('1B', { 'x.com.samsung.da.waterTemperature': '95', 'x.com.samsung.da.rinseCycles': '3' });
+  assert.deepEqual(ids(hot, 'rinses'), ['2', '3', '4', '5']);
+
+  assert.deepEqual(dialCommand(on('1B'), 'spin', '800'), { href: '/washer/vs/0', body: { 'x.com.samsung.da.spinLevel': '800' } });
+  assert.deepEqual(dialCommand(on('1B'), 'rinses', '3'), { href: '/washer/vs/0', body: { 'x.com.samsung.da.rinseCycles': '3' } });
+  assert.equal(dialCommand(on('7F', { 'x.com.samsung.da.spinLevel': '800' }), 'spin', '1200'), undefined);
+  assert.equal(dialCommand(on('06'), 'rinses', '5'), undefined);
 });

@@ -175,6 +175,8 @@ export function courseCodes(resources: Resources): string[] {
 
 /** Option groups in a course's record: what the course allows for one dial. */
 export const OPTION_WATER_TEMPERATURE = 0x8;
+export const OPTION_RINSE = 0x9;
+export const OPTION_SPIN = 0xa;
 
 /**
  * The positions in a dial's supported list that the selected course

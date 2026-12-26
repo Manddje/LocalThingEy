@@ -740,6 +740,66 @@
       },
       {
         "title": {
+          "en": "Set the number of rinses",
+          "nl": "Stel het aantal spoelgangen in"
+        },
+        "titleFormatted": {
+          "en": "Set the number of rinses to [[rinses]]",
+          "nl": "Stel het aantal spoelgangen in op [[rinses]]"
+        },
+        "hint": {
+          "en": "Offers what the selected program takes, so select the program first. The appliance has to be switched on, with remote control (Smart Control) on.",
+          "nl": "Biedt wat het gekozen programma toelaat, dus kies eerst het programma. Het apparaat moet aan staan, met bediening op afstand (Smart Control) aan."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=washer"
+          },
+          {
+            "type": "autocomplete",
+            "name": "rinses",
+            "title": {
+              "en": "Rinses",
+              "nl": "Spoelgangen"
+            }
+          }
+        ],
+        "id": "washer_set_rinses"
+      },
+      {
+        "title": {
+          "en": "Set the spin speed",
+          "nl": "Stel het centrifugetoerental in"
+        },
+        "titleFormatted": {
+          "en": "Set the spin speed to [[spin]]",
+          "nl": "Stel het centrifugetoerental in op [[spin]]"
+        },
+        "hint": {
+          "en": "Offers what the selected program takes, so select the program first. The appliance has to be switched on, with remote control (Smart Control) on.",
+          "nl": "Biedt wat het gekozen programma toelaat, dus kies eerst het programma. Het apparaat moet aan staan, met bediening op afstand (Smart Control) aan."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=washer"
+          },
+          {
+            "type": "autocomplete",
+            "name": "spin",
+            "title": {
+              "en": "Spin speed",
+              "nl": "Toerental"
+            }
+          }
+        ],
+        "id": "washer_set_spin"
+      },
+      {
+        "title": {
           "en": "Set the water temperature",
           "nl": "Stel de watertemperatuur in"
         },

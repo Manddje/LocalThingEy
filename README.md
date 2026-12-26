@@ -84,7 +84,7 @@ npm run search
 
 | Driver | Shows | Controls |
 |---|---|---|
-| Washer | state, step, time remaining, progress, program, temperature, spin speed, rinses, child lock, remote control, power, energy, water | program, temperature, start, pause, stop |
+| Washer | state, step, time remaining, progress, program, temperature, spin speed, rinses, child lock, remote control, power, energy, water | program, temperature, spin speed, rinses, start, pause, stop |
 | Dryer | state, step, time remaining, progress, program, dry level, wrinkle prevention, child lock, remote control, power, energy | program, start, pause, stop |
 | Dishwasher | state, step, time remaining, progress, program, child lock, remote control, power, energy, water | program, start, pause, stop |
 | Refrigerator | fridge and freezer temperature and setpoint, doors, rapid cooling and freezing, power, energy | setpoints, rapid cooling and freezing |
@@ -102,8 +102,8 @@ finished, a program is running, child lock, and select a program, start,
 pause and stop. Selecting a program, starting and pausing need Smart Control
 switched on at the appliance; stopping does not. The program card lists the
 programs the appliance itself reports, and selects one without starting it.
-A washer also has a card for the water temperature, with the temperatures
-the selected program takes.
+A washer also has cards for the water temperature, the spin speed and the
+number of rinses, each with what the selected program takes.
 The refrigerator, air conditioner and air purifier have Flow cards for their
 own controls and for a fridge door opening.
 
