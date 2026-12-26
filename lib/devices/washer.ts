@@ -25,11 +25,27 @@ export function mapWasher(resources: Resources, language = 'en'): Values {
   const rinses = number(field(resources, HREF_WASHER, `${SAMSUNG}rinseCycles`));
   if (rinses !== undefined) out.rinse_cycles = rinses;
 
+  // The pickers, for each dial the machine lists the values of.
+  for (const dial of WASH_DIALS) {
+    const value = text(resources, HREF_WASHER, dialField(dial));
+    if (value !== undefined && dialChoices(resources, dial).some((choice) => choice.id === value)) {
+      out[DIAL_PICKERS[dial]] = value;
+    }
+  }
+
   return out;
 }
 
 /** What a program lets you change besides itself. */
 export type WashDial = 'temperature' | 'spin' | 'rinses';
+export const WASH_DIALS: readonly WashDial[] = ['temperature', 'spin', 'rinses'];
+
+/** Each dial's picker on the device. */
+export const DIAL_PICKERS: Record<WashDial, string> = {
+  temperature: 'water_temperature_select',
+  spin: 'spin_level_select',
+  rinses: 'rinse_cycles_select',
+};
 
 /**
  * Each dial's field in `/washer/vs/0`, its option group in the program's

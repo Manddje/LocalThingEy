@@ -55,6 +55,9 @@ test('a TP6X washer reads through the washer driver', () => {
     water_temperature: '60 °C',
     spin_level: '1400',
     rinse_cycles: 2,
+    water_temperature_select: '60',
+    spin_level_select: '1400',
+    rinse_cycles_select: '2',
   });
 });
 

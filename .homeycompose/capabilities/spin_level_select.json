@@ -1,0 +1,20 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Set spin speed",
+    "nl": "Toerental instellen"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    {
+      "id": "800",
+      "title": {
+        "en": "800",
+        "nl": "800"
+      }
+    }
+  ],
+  "icon": "/assets/capabilities/spin.svg"
+}

@@ -1627,8 +1627,11 @@
         "program",
         "program_select",
         "water_temperature",
+        "water_temperature_select",
         "spin_level",
+        "spin_level_select",
         "rinse_cycles",
+        "rinse_cycles_select",
         "onoff",
         "child_lock",
         "remote_control",
@@ -2127,6 +2130,26 @@
       "icon": "/assets/capabilities/rinse.svg",
       "insights": false
     },
+    "rinse_cycles_select": {
+      "type": "enum",
+      "title": {
+        "en": "Set rinses",
+        "nl": "Spoelgangen instellen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "2",
+          "title": {
+            "en": "2",
+            "nl": "2"
+          }
+        }
+      ],
+      "icon": "/assets/capabilities/rinse.svg"
+    },
     "sound_mode": {
       "type": "enum",
       "title": {
@@ -2158,6 +2181,26 @@
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/spin.svg"
     },
+    "spin_level_select": {
+      "type": "enum",
+      "title": {
+        "en": "Set spin speed",
+        "nl": "Toerental instellen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "800",
+          "title": {
+            "en": "800",
+            "nl": "800"
+          }
+        }
+      ],
+      "icon": "/assets/capabilities/spin.svg"
+    },
     "water_temperature": {
       "type": "string",
       "title": {
@@ -2167,6 +2210,26 @@
       "getable": true,
       "setable": false,
       "uiComponent": "sensor",
+      "icon": "/assets/capabilities/temperature.svg"
+    },
+    "water_temperature_select": {
+      "type": "enum",
+      "title": {
+        "en": "Set temperature",
+        "nl": "Temperatuur instellen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "40",
+          "title": {
+            "en": "40",
+            "nl": "40"
+          }
+        }
+      ],
       "icon": "/assets/capabilities/temperature.svg"
     },
     "wrinkle_prevent": {

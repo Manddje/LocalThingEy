@@ -6,7 +6,7 @@ import { mergeRep } from '../lib/appliance/connection';
 import { courseChoices, courseCode, courseCodes, courseCommand, cycleActive, stateCommand } from '../lib/devices/cycle';
 import { DISHWASHER } from '../lib/devices/dishwasher';
 import { DRYER } from '../lib/devices/dryer';
-import { WASHER, dialChoices, dialCommand, mapWasher } from '../lib/devices/washer';
+import { DIAL_PICKERS, WASHER, WashDial, dialChoices, dialCommand, mapWasher } from '../lib/devices/washer';
 import { localthings, own, patch } from './fixtures';
 
 // Read from a WW90CGC04AAEEN (DA_WM_TP1_21_COMMON) in the middle of a cycle.
@@ -29,6 +29,9 @@ test('maps a running WW90CGC', () => {
     water_temperature: '40 °C',
     spin_level: '1400',
     rinse_cycles: 2,
+    water_temperature_select: '40',
+    spin_level_select: '1400',
+    rinse_cycles_select: '2',
   });
   assert.equal(remoteControlEnabled(dump), false);
 });
@@ -212,4 +215,30 @@ test('the program picker holds the selected program, on machines that list their
   const listed = patch(mine, '/wm/editcourse/vs/0', { 'x.com.samsung.da.editCourseList': 'EditCourseList_1B25' });
   assert.deepEqual(courseChoices(listed, WASHER.courseCatalog?.(listed), 'nl').map((choice) => choice.id), ['1B', '25', '1C']);
   assert.equal(courseCommand(listed, '1C'), undefined);
+});
+
+test('the dial pickers hold the current values, for the dials the machine lists', () => {
+  const mine = own('washer-ww90cgc');
+  const values = mapWasher(mine);
+  assert.equal(values.water_temperature_select, '40');
+  assert.equal(values.spin_level_select, '1400');
+  assert.equal(values.rinse_cycles_select, '2');
+  // Each picker's value is one of its choices, on every program.
+  const options = (mine['/course/vs/0'] as Record<string, string[]>)['x.com.samsung.da.options'];
+  for (const code of courseCodes(mine)) {
+    const on = patch(mine, '/course/vs/0', {
+      'x.com.samsung.da.options': options.map((token) => (token.startsWith('Course_') ? `Course_${code}` : token)),
+    });
+    const mapped = mapWasher(on);
+    for (const [dial, picker] of Object.entries(DIAL_PICKERS)) {
+      const ids = dialChoices(on, dial as WashDial).map((choice) => choice.id);
+      assert.ok(ids.includes(String(mapped[picker])), `${code} ${dial}`);
+    }
+  }
+  // No list of values, or a value the list does not hold: no picker.
+  const unlisted = patch(mine, '/washer/vs/0', { 'x.com.samsung.da.supportedSpinLevel': undefined });
+  assert.equal('spin_level_select' in mapWasher(unlisted), false);
+  assert.equal(mapWasher(unlisted).spin_level, '1400');
+  const odd = patch(mine, '/washer/vs/0', { 'x.com.samsung.da.rinseCycles': '9' });
+  assert.equal('rinse_cycles_select' in mapWasher(odd), false);
 });

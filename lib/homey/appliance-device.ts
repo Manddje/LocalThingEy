@@ -122,6 +122,9 @@ export abstract class ApplianceDevice extends Homey.Device {
     return this.type.map(resources, this.homey.i18n.getLanguage());
   }
 
+  /** Called after every read or update, before the values are set. */
+  protected async onRead(_resources: Resources): Promise<void> {}
+
   /** Called after each read of every resource, before the values are set. */
   protected async onFullRead(_resources: Resources): Promise<void> {}
 
@@ -327,6 +330,7 @@ export abstract class ApplianceDevice extends Homey.Device {
       .then(async () => {
         await this.syncCapabilities(mapped, full).catch(this.error);
         if (full) await this.onFullRead(resources).catch(this.error);
+        await this.onRead(resources).catch(this.error);
         const previous = this.values;
         const values = { ...previous, ...mapped };
         this.values = values;

@@ -1,0 +1,20 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Set rinses",
+    "nl": "Spoelgangen instellen"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    {
+      "id": "2",
+      "title": {
+        "en": "2",
+        "nl": "2"
+      }
+    }
+  ],
+  "icon": "/assets/capabilities/rinse.svg"
+}
