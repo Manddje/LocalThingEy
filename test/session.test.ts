@@ -13,8 +13,10 @@ import {
   CoapOption,
   METHOD_GET,
   METHOD_POST,
+  OPT_BLOCK1,
   OPT_BLOCK2,
   OPT_OBSERVE,
+  OPT_SIZE1,
   OPT_URI_PATH,
   TYPE_ACK,
   TYPE_CON,
@@ -33,7 +35,7 @@ import {
   SessionTimeoutError,
 } from '../lib/protocol/errors';
 import { OcfClient, OcfResponseError } from '../lib/protocol/ocf';
-import { DtlsCoapSession, ObserveDelivery, block2Szx } from '../lib/protocol/session';
+import { DtlsCoapSession, ObserveDelivery, block1Szx, block2Szx } from '../lib/protocol/session';
 
 const cbor = new Encoder({ useRecords: false, mapsAsObjects: true });
 const tick = (ms = 5) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -189,7 +191,75 @@ test('writes CBOR and decodes the answer', async () => {
     channel.reply({ code: 0x44, mid: request.mid, token: request.token, payload: cbor.encode({ ok: 1 }) });
   };
   assert.deepEqual(await client.write('/power/vs/0', { 'x.com.samsung.da.power': 'On' }), { ok: 1 });
-  await assert.rejects(session.post({ path: ['big'] }, Buffer.alloc(2000)), RangeError);
+});
+
+test('uploads a body larger than one block with Block1', async () => {
+  const { channel, session } = setup();
+  const body = Buffer.alloc(2500, 9);
+  const received: Buffer[] = [];
+  const tokens = new Set<string>();
+  channel.onRequest = (request) => {
+    if (request.code !== METHOD_POST) return;
+    tokens.add(request.token.toString('hex'));
+    const block1 = optionValues(request.options, OPT_BLOCK1)[0];
+    assert.ok(block1, 'every block carries a Block1 option');
+    const { num, more, szx } = blockFields(block1);
+    assert.equal(szx, 6);
+    received[num] = request.payload;
+    // Only the first block states the whole size.
+    assert.equal(optionValues(request.options, OPT_SIZE1).length, num === 0 ? 1 : 0);
+    channel.reply(
+      more
+        ? { code: 0x5f, mid: request.mid, token: request.token, options: [{ number: OPT_BLOCK1, value: blockValue(num, true, szx) }] }
+        : { code: 0x44, mid: request.mid, token: request.token, options: [{ number: OPT_BLOCK1, value: blockValue(num, false, szx) }], payload: cbor.encode({ ok: 1 }) },
+    );
+  };
+  const response = await session.post({ path: ['big'] }, body);
+  assert.equal(response.code, 0x44);
+  assert.deepEqual(cbor.decode(response.payload), { ok: 1 });
+  assert.equal(received.length, 3);
+  assert.ok(Buffer.concat(received).equals(body));
+  assert.equal(tokens.size, 1, 'one token for the whole transfer');
+});
+
+test('shrinks Block1 blocks to the negotiated fragment length', async () => {
+  assert.equal(block1Szx([], undefined), 6);
+  const szx512 = block1Szx([], 512);
+  assert.ok(szx512 < 6, 'a 512-byte fragment forces a smaller block');
+
+  const { channel, session } = setup();
+  channel.negotiatedFragmentLength = 512;
+  const body = Buffer.alloc(1500, 1);
+  const sizes = new Set<number>();
+  channel.onRequest = (request) => {
+    if (request.code !== METHOD_POST) return;
+    const { num, more, szx } = blockFields(optionValues(request.options, OPT_BLOCK1)[0]);
+    sizes.add(szx);
+    channel.reply(
+      more
+        ? { code: 0x5f, mid: request.mid, token: request.token, options: [{ number: OPT_BLOCK1, value: blockValue(num, true, szx) }] }
+        : { code: 0x44, mid: request.mid, token: request.token, options: [{ number: OPT_BLOCK1, value: blockValue(num, false, szx) }] },
+    );
+  };
+  const response = await session.post({ path: ['x'] }, body);
+  assert.equal(response.code, 0x44);
+  assert.deepEqual([...sizes], [szx512]);
+});
+
+test('hands back a Block1 upload the appliance refuses mid-stream', async () => {
+  const { channel, session } = setup();
+  channel.onRequest = (request) => {
+    if (request.code !== METHOD_POST) return;
+    const { num } = blockFields(optionValues(request.options, OPT_BLOCK1)[0]);
+    // Reject the second block (4.00 Bad Request).
+    channel.reply(
+      num === 0
+        ? { code: 0x5f, mid: request.mid, token: request.token, options: [{ number: OPT_BLOCK1, value: blockValue(0, true, 6) }] }
+        : { code: 0x80, mid: request.mid, token: request.token },
+    );
+  };
+  const response = await session.post({ path: ['y'] }, Buffer.alloc(2500, 2));
+  assert.equal(response.code, 0x80);
 });
 
 test('lists resources from either /oic/res shape', async () => {

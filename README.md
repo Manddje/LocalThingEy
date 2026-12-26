@@ -139,6 +139,32 @@ Wake-on-LAN, using the MAC addresses the TV reported while it was on, or one
 you enter in the device settings. Over Wi-Fi this needs the TV setting
 *Power On with Mobile*.
 
+## Take ownership (no SmartThings key)
+
+If an appliance is not in SmartThings — straight out of the box, or after a
+factory reset — Homey can become its owner itself and generate its own key,
+without ever reading a key out of SmartThings. Open the *Take ownership*
+section on the pairing screen, confirm the appliance has been reset, and press
+the button.
+
+This is **opt-in and destructive**: it removes the appliance from SmartThings
+and makes Homey the sole owner. Undoing it means another factory reset. The
+pairing screen warns about this before it runs.
+
+Under the hood this is OCF ownership transfer with the manufacturer-certificate
+method (`oxms` includes `2`), the standards-based method Samsung appliances
+advertise. The app selects the method in the clear, opens a DTLS session with
+the AES-128-CCM_8 certificate ciphersuite, writes the owner credential, ACL and
+onboarding state under `/oic/sec`, and derives an OwnerPSK from the session
+that is never sent on the wire. The key is then stored exactly like a
+hand-entered PSK, so the ordinary connection path takes over.
+
+> **Not yet verified on hardware.** The sequence is ported faithfully from the
+> Apache-2.0 IoTivity reference and is covered by unit tests, but it has not
+> been run against a real appliance. A write to a security resource can wedge
+> an appliance's security stack, so treat it as experimental until confirmed on
+> a device.
+
 ## Older appliances (HTTPS on TCP 8888)
 
 Some older appliances, including ones with a Wi-Fi dongle,
@@ -187,13 +213,14 @@ local network: OCF, which is CoAP over DTLS 1.2 with CBOR bodies.
 
 | File | What it does |
 |---|---|
-| `dtls.ts` | DTLS 1.2 client for the two ciphersuites the appliances speak: ECDHE-ECDSA with a client certificate, and ECDHE-PSK with a pre-shared key. Optional `max_fragment_length`. Node.js has no DTLS, so this is written on `node:crypto`. |
+| `dtls.ts` | DTLS 1.2 client for the ciphersuites the appliances speak: ECDHE-ECDSA with a client certificate (AES-128-GCM, and AES-128-CCM_8 for ownership transfer), and ECDHE-PSK with a pre-shared key. Optional `max_fragment_length`, and PRF key export for the OwnerPSK. Node.js has no DTLS, so this is written on `node:crypto`. |
 | `channel.ts` | Runs that client on a UDP socket: handshake, retransmission, source port. |
 | `coap.ts` | CoAP encoding, decoding and block-wise reassembly. |
-| `session.ts` | Requests, pacing, observe (push) and block-wise reads on one session. |
+| `session.ts` | Requests, pacing, observe (push), block-wise reads and Block1 uploads on one session. |
 | `credentials.ts` | Reads the public UUID from Samsung's cloud once and mints the client certificate. |
 | `ocf.ts` | Read, write and observe resources as plain objects. |
-| `plaintext.ts` | Unauthenticated CoAP reads: which credential an appliance takes, and the ports it advertises. |
+| `plaintext.ts` | Unauthenticated CoAP: which credential an appliance takes, the ports it advertises, the doxm ownership state, and the ownership-method write. |
+| `otm.ts` | OCF ownership transfer: make Homey the owner of a reset appliance and derive its OwnerPSK (manufacturer-certificate method). |
 
 It has no native modules and one runtime dependency (`cbor-x`).
 
@@ -201,8 +228,6 @@ It has no native modules and one runtime dependency (`cbor-x`).
 HTTP client on TLS 1.0 (`https.ts`), the device token (`token.ts`), the
 translation to OCF resources (`translate.ts`) and the client that ties them
 together (`client.ts`).
-
-Not ported yet: Block1 uploads (bodies over 1024 bytes).
 
 ## Try it against an appliance
 

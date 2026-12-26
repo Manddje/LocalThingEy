@@ -13,6 +13,7 @@ import { OCF_TYPES } from '../legacy/translate';
 import {
   ApplianceCredential,
   CredentialHint,
+  OwnershipPreconditionError,
   PLAINTEXT_PORTS,
   PskSecret,
   advertisedPorts,
@@ -20,6 +21,7 @@ import {
   normalizePskKey,
   readCredentialHint,
   suggestsPsk,
+  takeOwnership,
 } from '../protocol';
 
 interface ProbeRequest {
@@ -30,6 +32,12 @@ interface ProbeRequest {
   pskKey?: string;
   /** A device token for an appliance on the 8888 bridge. */
   token?: string;
+  /**
+   * Take ownership of a factory-reset appliance over OCF: the app becomes the
+   * sole owner and generates its own key. Destructive — it removes the device
+   * from SmartThings. The pair view sets this only after its warning step.
+   */
+  takeOwnership?: boolean;
 }
 
 /** One appliance of this driver's type that the search found. */
@@ -157,6 +165,7 @@ export abstract class ApplianceDriver extends Homey.Driver {
     if (isIP(host) === 0) throw new Error(this.homey.__('errors.invalid_host'));
     const token = String(request.token ?? '').trim();
     if (token) return this.probeLegacy(host, token);
+    if (request.takeOwnership) return this.probeTakeOwnership(host, request.plaintextPort);
 
     let psk: PskSecret | undefined;
     if (request.pskIdentity || request.pskKey) {
@@ -282,6 +291,76 @@ export abstract class ApplianceDriver extends Homey.Driver {
       data: { id: identity.deviceId },
       store: { transport: 'legacy', port: LEGACY_PORT, token, addedAt: Date.now() },
       settings: { host, mfl: false },
+    };
+  }
+
+  /**
+   * Take ownership of a factory-reset appliance over OCF, then add it with
+   * the app-generated key. The transfer establishes an OwnerPSK; we store it
+   * as `store.psk`, exactly like a hand-entered key, and re-probe once with
+   * it so the ordinary connection path validates the result and reads the
+   * device's identity and type.
+   */
+  private async probeTakeOwnership(host: string, plaintextPort?: number): Promise<object> {
+    const app = this.homey.app as unknown as OwnThingsApp;
+    let credential: ApplianceCredential;
+    try {
+      credential = await app.getCredential();
+    } catch (error) {
+      this.error('Could not create the client certificate', error);
+      throw new Error(this.homey.__('errors.cloud_unreachable'));
+    }
+    if (!('certPem' in credential)) throw new Error(this.homey.__('errors.cloud_unreachable'));
+
+    const found = Number(plaintextPort);
+    const plaintextPorts =
+      Number.isInteger(found) && found > 0 && found < 65536
+        ? [found, ...PLAINTEXT_PORTS.filter((port) => port !== found)]
+        : PLAINTEXT_PORTS;
+    const advertised = await advertisedPorts(host, plaintextPorts);
+    const securePort = advertised[0];
+    if (!securePort) throw new Error(this.homey.__('errors.ownership_no_secure_port'));
+
+    const addedAt = Date.now();
+    let psk: PskSecret;
+    try {
+      const result = await takeOwnership({
+        host,
+        securePort,
+        plaintextPort: plaintextPorts[0],
+        credential,
+        mfl: true,
+        earlierHosts: app.hostsAddedBefore(addedAt),
+        log: (message) => this.log(`${host}: ${message}`),
+      });
+      psk = result.psk;
+      this.log(`Took ownership of ${host}; device ${result.deviceUuid}`);
+    } catch (error) {
+      if (error instanceof OwnershipPreconditionError) {
+        throw new Error(this.homey.__(`errors.ownership_${error.reason}`));
+      }
+      this.error('Ownership transfer failed', error);
+      throw new Error(this.homey.__('errors.ownership_failed'));
+    }
+
+    // Validate the new key and read identity by the ordinary PSK path.
+    let identity: ApplianceIdentity;
+    try {
+      identity = await probe(host, psk, app.hostsAddedBefore(addedAt), (message) => this.log(message), advertised, {});
+    } catch (error) {
+      if (!(error instanceof NoApplianceError)) throw error;
+      this.error('The appliance did not answer with the new key', error);
+      throw new Error(this.homey.__('errors.ownership_verify_failed'));
+    }
+    if (!identity.types.includes(this.type.deviceType)) {
+      const actual = identity.types.filter((type) => type.startsWith('oic.d.')).join(', ') || '?';
+      throw new Error(this.homey.__('errors.wrong_type', { expected: this.homey.__(this.manifest.name), actual }));
+    }
+    return {
+      name: identity.model ? `Samsung ${identity.model}` : this.homey.__(this.manifest.name),
+      data: { id: identity.deviceId },
+      store: { port: identity.port, addedAt, psk },
+      settings: { host, mfl: identity.mfl },
     };
   }
 

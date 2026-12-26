@@ -13,6 +13,11 @@ import { DtlsError, HandshakeTimeoutError, SessionClosedError } from './errors';
 export interface DatagramChannel {
   /** The DTLS fragment length in force, which caps every message. */
   readonly negotiatedFragmentLength: number | undefined;
+  /**
+   * Derive a key from the session with the TLS 1.2 PRF, for OCF ownership
+   * transfer's OwnerPSK. Present only on a real DTLS channel.
+   */
+  exportKey?(label: string, seed: Buffer, length: number): Buffer;
   send(data: Buffer): void;
   /** Close in an orderly way. Resolves once the socket is released. */
   close(): Promise<void>;
@@ -70,6 +75,10 @@ export class DtlsChannel extends EventEmitter implements DatagramChannel {
 
   get negotiatedFragmentLength(): number | undefined {
     return this.client.negotiatedFragmentLength;
+  }
+
+  exportKey(label: string, seed: Buffer, length: number): Buffer {
+    return this.client.exportKey(label, seed, length);
   }
 
   /** The appliance's certificate chain, leaf first, as DER. */

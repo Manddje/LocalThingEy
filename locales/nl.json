@@ -25,7 +25,16 @@
     "token_waiting": "Wachten op het apparaat. Zet nu Remote Control aan op het apparaat.",
     "token_received": "Token ontvangen. Verbinden…",
     "token": "Apparaattoken",
-    "token_manual": "Heb je al een token, bijvoorbeeld van het tokenscript op de GitHub-pagina van de app? Plak het hier en druk op Verbinden."
+    "token_manual": "Heb je al een token, bijvoorbeeld van het tokenscript op de GitHub-pagina van de app? Plak het hier en druk op Verbinden.",
+    "own_title": "Eigenaar worden (eerst fabrieksreset)",
+    "own_warning": "Hiermee wordt het apparaat uit SmartThings verwijderd en wordt Homey de enige eigenaar. Je kunt het daarna niet meer via de SmartThings-app beheren, en terugdraaien kan alleen met opnieuw een fabrieksreset.",
+    "own_intro": "Gebruik dit alleen als het apparaat niet in SmartThings staat. Homey maakt tijdens de overdracht zijn eigen sleutel aan, dus een pre-shared key heb je niet nodig.",
+    "own_step_reset": "Zet het apparaat terug naar fabrieksinstellingen (verwijder het uit SmartThings of voer de reset uit) zodat het een nieuwe eigenaar toelaat.",
+    "own_step_network": "Zorg dat het op je wifi zit en bereikbaar is op het adres hierboven.",
+    "own_confirm": "Ik begrijp dat dit het apparaat uit SmartThings haalt en dat het is gereset.",
+    "own_confirm_required": "Vink het vakje aan om te bevestigen dat het apparaat is gereset voordat je eigenaar wordt.",
+    "own_start": "Eigenaar worden",
+    "owning": "Bezig met eigenaar worden — dit kan even duren…"
   },
   "errors": {
     "invalid_host": "Vul een geldig IP-adres in.",
@@ -48,7 +57,13 @@
     "token_port": "Homey kon poort 8889 niet openen om het token te ontvangen. Haal het token op een computer op met het script van de GitHub-pagina van de app, te vinden via de app-pagina in de Homey App Store, en plak het hier.",
     "token_certificate": "Het apparaat accepteerde het certificaat van de app niet bij het versturen van het token.",
     "token_rejected": "Het apparaat accepteert zijn apparaattoken niet meer. Verwijder het apparaat en voeg het opnieuw toe voor een nieuw token.",
-    "psk_key_missing": "Vul de PSK-sleutel in. Zonder sleutel kan dit apparaat niet worden toegevoegd: de sleutel staat niet in de SmartThings-app, en op de GitHub-pagina van de app, te vinden via de app-pagina in de Homey App Store, staat hoe eigenaars hem tot nu toe hebben uitgelezen."
+    "psk_key_missing": "Vul de PSK-sleutel in. Zonder sleutel kan dit apparaat niet worden toegevoegd: de sleutel staat niet in de SmartThings-app, en op de GitHub-pagina van de app, te vinden via de app-pagina in de Homey App Store, staat hoe eigenaars hem tot nu toe hebben uitgelezen.",
+    "ownership_owned": "Dit apparaat heeft nog een eigenaar. Verwijder het uit SmartThings en voer een fabrieksreset uit, en probeer daarna opnieuw eigenaar te worden.",
+    "ownership_no_mfgcert": "Dit apparaat biedt de overdrachtsmethode die de app gebruikt niet aan, dus Homey kan het niet overnemen.",
+    "ownership_unreachable": "Kon het apparaat niet bereiken om de overdracht te starten. Controleer het adres en of het op je netwerk zit.",
+    "ownership_no_secure_port": "Het apparaat gaf geen beveiligde poort op voor de eigendomsoverdracht.",
+    "ownership_failed": "Eigendomsoverdracht mislukt. Mogelijk is opnieuw een fabrieksreset nodig voordat je het nog eens probeert.",
+    "ownership_verify_failed": "De overdracht is voltooid, maar het apparaat antwoordde niet met de nieuwe sleutel. Doe een fabrieksreset en voeg het opnieuw toe."
   },
   "zones": {
     "fridge": "Koelkast",

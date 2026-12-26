@@ -14,7 +14,20 @@ import { isIPv6 } from 'node:net';
 import { Decoder } from 'cbor-x';
 
 import { normalizePskIdentity } from './credentials';
-import { OPT_BLOCK2, TYPE_CON, blockFields, buildGet, classify, isSuccess, optionValues } from './coap';
+import {
+  CF_CBOR,
+  METHOD_POST,
+  OPT_BLOCK2,
+  OPT_CONTENT_FORMAT,
+  TYPE_CON,
+  blockFields,
+  buildGet,
+  classify,
+  encodeMessage,
+  isSuccess,
+  optionValues,
+  targetOptions,
+} from './coap';
 
 const cbor = new Decoder({ useRecords: false, mapsAsObjects: true });
 
@@ -86,6 +99,67 @@ export async function readPlaintext(
   }
 }
 
+/**
+ * One unauthenticated CoAP POST over plain UDP, for the first step of
+ * ownership transfer: writing `oxmsel` to `/oic/sec/doxm` while the device is
+ * in RFOTM, before any DTLS session. Returns the appliance's response code so
+ * the caller can tell a refusal from success. Single block only.
+ */
+export async function writePlaintext(
+  host: string,
+  href: string,
+  body: Buffer,
+  options: { port?: number; query?: string[]; timeoutMs?: number; retries?: number } = {},
+): Promise<{ code: number; payload: Buffer }> {
+  const port = options.port ?? PLAINTEXT_PORTS[0];
+  const timeoutMs = options.timeoutMs ?? 3000;
+  const attempts = (options.retries ?? 1) + 1;
+  const socket = createSocket(isIPv6(host) ? 'udp6' : 'udp4');
+  const token = randomBytes(4);
+  const mid = randomBytes(2).readUInt16BE();
+  const requestOptions = targetOptions({ path: href.split('/').filter(Boolean), query: options.query });
+  requestOptions.push({ number: OPT_CONTENT_FORMAT, value: CF_CBOR });
+  const request = encodeMessage({ type: TYPE_CON, code: METHOD_POST, mid, token, options: requestOptions, payload: body });
+
+  try {
+    return await new Promise<{ code: number; payload: Buffer }>((resolve, reject) => {
+      let sent = 0;
+      let timer: NodeJS.Timeout | undefined;
+      const send = () => {
+        if (sent >= attempts) return reject(new Error(`no plaintext answer from ${host}:${port}`));
+        sent += 1;
+        socket.send(request, port, host);
+        timer = setTimeout(send, timeoutMs / attempts);
+      };
+      socket.on('error', (error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+      socket.on('message', (datagram, remote) => {
+        if (remote.address !== host && remote.address !== `::ffff:${host}`) return;
+        let classified;
+        try {
+          classified = classify(datagram);
+        } catch {
+          return;
+        }
+        if (classified.acknowledgement) socket.send(classified.acknowledgement, remote.port, remote.address);
+        const message = classified.message;
+        if (classified.kind === 'reset' && message.mid === mid) {
+          clearTimeout(timer);
+          return reject(new Error(`${host}:${port} reset the request`));
+        }
+        if (classified.kind !== 'response' || !message.token.equals(token)) return;
+        clearTimeout(timer);
+        resolve({ code: message.code, payload: message.payload });
+      });
+      socket.bind(0, () => send());
+    });
+  } finally {
+    socket.close();
+  }
+}
+
 /** Credential-type bits of doxm's `sct` (OCF oic.sec.credtype). */
 const SCT_PSK = 0x1;
 const SCT_CERTIFICATE = 0x8;
@@ -123,6 +197,49 @@ export async function readCredentialHint(host: string, ports: readonly number[] 
     return hint;
   }
   return {};
+}
+
+/** What the plaintext doxm says about ownership, for the take-ownership path. */
+export interface DoxmState {
+  /** The device is owned; ownership transfer needs it reset to RFOTM first. */
+  owned: boolean;
+  /** The ownership-transfer methods the device offers (OCF oxms). */
+  oxms: number[];
+  /** The device's own OCF UUID (`deviceuuid`), the OwnerPSK's second seed half. */
+  deviceUuid?: string;
+  sct?: number;
+}
+
+/**
+ * Read `/oic/sec/doxm` in plaintext for the take-ownership precondition
+ * check: whether the device is still owned, which methods it offers, and its
+ * device UUID. Throws when nothing answers, so a caller can report it.
+ */
+export async function readDoxmState(host: string, ports: readonly number[] = PLAINTEXT_PORTS): Promise<DoxmState> {
+  let lastError: unknown;
+  for (const port of ports) {
+    let body: unknown;
+    try {
+      body = await readPlaintext(host, '/oic/sec/doxm', { port });
+    } catch (error) {
+      lastError = error;
+      continue;
+    }
+    if (!body || typeof body !== 'object') continue;
+    const record = body as { owned?: unknown; oxms?: unknown; deviceuuid?: unknown; sct?: unknown };
+    const oxms = Array.isArray(record.oxms)
+      ? record.oxms.filter((value): value is number => typeof value === 'number' && Number.isInteger(value))
+      : [];
+    const state: DoxmState = { owned: record.owned === true, oxms };
+    if (typeof record.sct === 'number' && Number.isInteger(record.sct)) state.sct = record.sct;
+    try {
+      state.deviceUuid = normalizePskIdentity(record.deviceuuid);
+    } catch {
+      // An unowned device may still report a device UUID; absence is allowed.
+    }
+    return state;
+  }
+  throw lastError instanceof Error ? lastError : new Error(`no plaintext doxm from ${host}`);
 }
 
 /**
