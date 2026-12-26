@@ -8,9 +8,13 @@ import { HREF_COURSE, HREF_STATE, courseName, courseTable, mapCycle } from './cy
 const HREF_WASHER = '/washer/vs/0';
 const TABLE_HREFS = ['/st/washercourse/vs/0'];
 
-export function mapWasher(resources: Resources, language = 'en'): Values {
+function catalog(resources: Resources): string | undefined {
   const table = courseTable(resources, TABLE_HREFS);
-  const out = mapCycle(resources, courseName(resources, table && `washer_cycle_${table.toLowerCase()}`, language));
+  return table && `washer_cycle_${table.toLowerCase()}`;
+}
+
+export function mapWasher(resources: Resources, language = 'en'): Values {
+  const out = mapCycle(resources, courseName(resources, catalog(resources), language));
 
   const temperature = text(resources, HREF_WASHER, `${SAMSUNG}waterTemperature`);
   if (temperature !== undefined) out.water_temperature = /^\d+$/.test(temperature) ? `${temperature} °C` : temperature;
@@ -28,4 +32,5 @@ export const WASHER: ApplianceType = {
   deviceType: 'oic.d.washer',
   observeHrefs: [HREF_STATE, HREF_POWER, HREF_WASHER, HREF_COURSE, HREF_KIDS_LOCK, HREF_REMOTE_CONTROL],
   map: mapWasher,
+  courseCatalog: catalog,
 };

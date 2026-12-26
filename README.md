@@ -84,9 +84,9 @@ npm run search
 
 | Driver | Shows | Controls |
 |---|---|---|
-| Washer | state, step, time remaining, progress, program, temperature, spin speed, rinses, child lock, remote control, power, energy, water | start, pause, stop |
-| Dryer | state, step, time remaining, progress, program, dry level, wrinkle prevention, child lock, remote control, power, energy | start, pause, stop |
-| Dishwasher | state, step, time remaining, progress, program, child lock, remote control, power, energy, water | start, pause, stop |
+| Washer | state, step, time remaining, progress, program, temperature, spin speed, rinses, child lock, remote control, power, energy, water | program, start, pause, stop |
+| Dryer | state, step, time remaining, progress, program, dry level, wrinkle prevention, child lock, remote control, power, energy | program, start, pause, stop |
+| Dishwasher | state, step, time remaining, progress, program, child lock, remote control, power, energy, water | program, start, pause, stop |
 | Refrigerator | fridge and freezer temperature and setpoint, doors, rapid cooling and freezing, power, energy | setpoints, rapid cooling and freezing |
 | Air conditioner | on/off, mode, setpoint, temperature, humidity, fan speed, power, energy | on/off, mode, setpoint, fan speed |
 | Air purifier | on/off, fan mode, PM1, PM2.5, PM10, filter life, power, energy | on/off, fan mode |
@@ -98,10 +98,12 @@ capabilities it does not report are removed. Pickers offer only the modes and
 fan levels the appliance has.
 
 Washers, dryers and dishwashers share Flow cards: a program started or
-finished, a program is running, child lock, and start, pause and stop.
-Starting and pausing need Smart Control switched on at the appliance;
-stopping does not. The refrigerator, air conditioner and air purifier have
-Flow cards for their own controls and for a fridge door opening.
+finished, a program is running, child lock, and select a program, start,
+pause and stop. Selecting a program, starting and pausing need Smart Control
+switched on at the appliance; stopping does not. The program card lists the
+programs the appliance itself reports, and selects one without starting it.
+The refrigerator, air conditioner and air purifier have Flow cards for their
+own controls and for a fridge door opening.
 
 TVs and soundbars have Flow cards to switch input and sound mode (and picture
 mode on a TV), with the choices the device itself lists, and a condition on

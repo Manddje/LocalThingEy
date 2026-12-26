@@ -25,6 +25,11 @@ class OwnThingsApp extends Homey.App {
     flow.getActionCard('cycle_start').registerRunListener(({ device }: Args) => device.start());
     flow.getActionCard('cycle_pause').registerRunListener(({ device }: Args) => device.pause());
     flow.getActionCard('cycle_stop').registerRunListener(({ device }: Args) => device.stop());
+    const program = flow.getActionCard('cycle_set_program');
+    program.registerArgumentAutocompleteListener('program', async (query: string, { device }: Args) =>
+      device.programChoices().filter(({ name }) => name.toLowerCase().includes(query.toLowerCase())),
+    );
+    program.registerRunListener(({ device, program }: Args & { program: { id: string } }) => device.setProgram(program.id));
     flow
       .getConditionCard('child_lock_is_on')
       .registerRunListener(({ device }: Args) => device.getCapabilityValue('child_lock') === true);

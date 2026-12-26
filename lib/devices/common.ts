@@ -25,6 +25,8 @@ export interface ApplianceType {
    * and a capability the appliance never reports can be removed.
    */
   map(resources: Resources, language: string): Values;
+  /** The catalog in `courses.ts` that names this appliance's courses, where it has one. */
+  courseCatalog?(resources: Resources): string | undefined;
   /**
    * Capabilities that are buttons, with no value of their own to report,
    * and the capability each one comes and goes with.

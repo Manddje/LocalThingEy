@@ -19,9 +19,13 @@ const DRY_LEVELS: Record<string, { en: string; nl: string }> = {
   Cupboard: { en: 'Cupboard dry', nl: 'Kastdroog' },
 };
 
-export function mapDryer(resources: Resources, language = 'en'): Values {
+function catalog(resources: Resources): string | undefined {
   const table = courseTable(resources, TABLE_HREFS);
-  const out = mapCycle(resources, courseName(resources, table && `dryer_cycle_${table.toLowerCase()}`, language));
+  return table && `dryer_cycle_${table.toLowerCase()}`;
+}
+
+export function mapDryer(resources: Resources, language = 'en'): Values {
+  const out = mapCycle(resources, courseName(resources, catalog(resources), language));
 
   const level = text(resources, HREF_DRYER, `${SAMSUNG}dryLevel`);
   if (level !== undefined) {
@@ -39,4 +43,5 @@ export const DRYER: ApplianceType = {
   deviceType: 'oic.d.dryer',
   observeHrefs: [HREF_STATE, HREF_POWER, HREF_DRYER, HREF_COURSE, HREF_KIDS_LOCK, HREF_REMOTE_CONTROL],
   map: mapDryer,
+  courseCatalog: catalog,
 };

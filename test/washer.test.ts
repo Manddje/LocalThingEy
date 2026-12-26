@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { minutes, remoteControlEnabled } from '../lib/devices/common';
-import { cycleActive, stateCommand } from '../lib/devices/cycle';
-import { mapWasher } from '../lib/devices/washer';
+import { mergeRep } from '../lib/appliance/connection';
+import { courseChoices, courseCode, courseCodes, courseCommand, cycleActive, stateCommand } from '../lib/devices/cycle';
+import { DISHWASHER } from '../lib/devices/dishwasher';
+import { DRYER } from '../lib/devices/dryer';
+import { WASHER, mapWasher } from '../lib/devices/washer';
 import { localthings, own, patch } from './fixtures';
 
 // Read from a WW90CGC04AAEEN (DA_WM_TP1_21_COMMON) in the middle of a cycle.
@@ -77,4 +80,56 @@ test('builds the state write', () => {
     href: '/operational/state/vs/0',
     body: { 'x.com.samsung.da.state': 'Pause' },
   });
+});
+
+test('lists the programs the machine has, from its own list or its option table', () => {
+  // The WW90CGC leaves editCourseList empty: the codes come from supportedOptions.
+  const mine = own('washer-ww90cgc');
+  assert.deepEqual(courseCodes(mine), ['1C', '1B', '25', '20', '08', '74', '87', '06', '7F', '65', '8F', '96', '34', 'A0']);
+  const choices = courseChoices(mine, WASHER.courseCatalog?.(mine), 'nl');
+  assert.deepEqual(choices[0], { id: '1C', name: 'Eco 40-60' });
+  assert.deepEqual(choices.at(-1), { id: 'A0', name: "15' Snelle was" });
+  // Without a catalog the code is the name.
+  assert.deepEqual(courseChoices(mine, undefined, 'nl')[0], { id: '1C', name: '1C' });
+
+  // The appliance's own list wins where it has one.
+  const listed = patch(mine, '/wm/editcourse/vs/0', { 'x.com.samsung.da.editCourseList': 'EditCourseList_1c1BZZ1B' });
+  assert.deepEqual(courseCodes(listed), ['1C', '1B']);
+
+  // Every laundry dump gives a list that holds the selected program.
+  for (const [name, type] of [
+    ['washer_device', WASHER],
+    ['washer_flexwash_device', WASHER],
+    ['washer_dryer_awm_m64_device', WASHER],
+    ['dryer_device', DRYER],
+    ['dryer_dv6800n_device', DRYER],
+    ['dishwasher_device', DISHWASHER],
+    ['dishwasher_dw80r9950_device', DISHWASHER],
+  ] as const) {
+    const resources = localthings(name);
+    const codes = courseCodes(resources);
+    assert.ok(codes.length > 1, name);
+    assert.ok(codes.includes(courseCode(resources)!), name);
+    assert.equal(typeof type.courseCatalog?.(resources), 'string', name);
+  }
+
+  // A table that does not split into courses gives none, not a guess.
+  assert.deepEqual(courseCodes(patch(mine, '/course/vs/0', { 'x.com.samsung.da.supportedOptions': ['3ZZ'] })), []);
+  assert.deepEqual(courseCodes({}), []);
+});
+
+test('selecting a program writes one token, and only for a listed program', () => {
+  const mine = own('washer-ww90cgc');
+  const command = courseCommand(mine, '1b');
+  assert.deepEqual(command, { href: '/course/vs/0', body: { 'x.com.samsung.da.options': ['Course_1B'] } });
+  assert.equal(courseCommand(mine, 'FF'), undefined);
+  assert.equal(courseCommand({}, '1B'), undefined);
+
+  // The write replaces the old token and keeps the rest of the options.
+  const before = (mine['/course/vs/0'] as Record<string, string[]>)['x.com.samsung.da.options'];
+  const after = { ...mine, '/course/vs/0': mergeRep(mine['/course/vs/0'] as Record<string, unknown>, command!.body) };
+  const options = (after['/course/vs/0'] as Record<string, string[]>)['x.com.samsung.da.options'];
+  assert.equal(options.length, before.length);
+  assert.equal(options.filter((token) => token.startsWith('Course_')).join(), 'Course_1B');
+  assert.equal(mapWasher(after, 'nl').program, 'Katoen');
 });

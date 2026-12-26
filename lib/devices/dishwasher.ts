@@ -23,4 +23,5 @@ export const DISHWASHER: ApplianceType = {
   deviceType: 'oic.d.dishwasher',
   observeHrefs: [HREF_STATE, HREF_POWER, HREF_COURSE, HREF_KIDS_LOCK, HREF_REMOTE_CONTROL],
   map: mapDishwasher,
+  courseCatalog: catalog,
 };

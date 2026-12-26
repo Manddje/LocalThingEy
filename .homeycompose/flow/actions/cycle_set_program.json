@@ -1,0 +1,29 @@
+{
+  "title": {
+    "en": "Select a program",
+    "nl": "Kies een programma"
+  },
+  "titleFormatted": {
+    "en": "Select the program [[program]]",
+    "nl": "Kies het programma [[program]]"
+  },
+  "hint": {
+    "en": "Selects the program without starting it. The appliance has to be switched on, with remote control (Smart Control) on.",
+    "nl": "Kiest het programma zonder het te starten. Het apparaat moet aan staan, met bediening op afstand (Smart Control) aan."
+  },
+  "args": [
+    {
+      "type": "device",
+      "name": "device",
+      "filter": "driver_id=washer|dryer|dishwasher"
+    },
+    {
+      "type": "autocomplete",
+      "name": "program",
+      "title": {
+        "en": "Program",
+        "nl": "Programma"
+      }
+    }
+  ]
+}

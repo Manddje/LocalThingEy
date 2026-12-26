@@ -114,6 +114,81 @@ export function cycleActive(values: Values): boolean {
   return (state === 'running' || state === 'paused') && values.job_state !== 'finish';
 }
 
+const HREF_EDIT_COURSE = '/wm/editcourse/vs/0';
+const COURSE_CODE = /^[0-9A-F]{2}$/;
+
+/**
+ * The course codes in `supportedOptions`: a one-digit header, the number
+ * of option groups, then one record per course of its code and two bytes
+ * per group. The split is kept only when it makes sense: at least two
+ * records, each with its own code, the selected course among them. Where
+ * the header does not give such a split, the narrowest width that does is
+ * taken. As in LocalThings (MIT).
+ */
+function codesFromSupportedOptions(resources: Resources): string[] {
+  const raw = field(resources, HREF_COURSE, `${SAMSUNG}supportedOptions`);
+  const hex = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof hex !== 'string' || hex.length < 3 || hex.length % 2 === 0) return [];
+  const body = hex.slice(1).toUpperCase();
+  if (!/^[0-9A-F]+$/.test(body)) return [];
+  const bytes = body.length / 2;
+  const current = courseCode(resources);
+  const split = (width: number): string[] | undefined => {
+    if (width < 1 || bytes % width !== 0 || bytes / width < 2) return undefined;
+    const codes: string[] = [];
+    for (let at = 0; at < body.length; at += width * 2) codes.push(body.slice(at, at + 2));
+    if (new Set(codes).size !== codes.length) return undefined;
+    if (current !== undefined && !codes.includes(current)) return undefined;
+    return codes;
+  };
+  const stated = split(1 + 2 * parseInt(hex[0], 16));
+  if (stated) return stated;
+  for (let width = 1; width <= bytes; width += 1) {
+    const codes = split(width);
+    if (codes) return codes;
+  }
+  return [];
+}
+
+/**
+ * The courses that can be selected, by code: the appliance's own list
+ * (`EditCourseList_1C1D21`), or on boards that leave it empty the courses
+ * in `supportedOptions`.
+ */
+export function courseCodes(resources: Resources): string[] {
+  const list = text(resources, HREF_EDIT_COURSE, `${SAMSUNG}editCourseList`);
+  const packed = list?.includes('_') ? list.slice(list.indexOf('_') + 1).toUpperCase() : '';
+  const codes = (packed.match(/../g) ?? []).filter((code) => COURSE_CODE.test(code));
+  return codes.length > 0 ? [...new Set(codes)] : codesFromSupportedOptions(resources);
+}
+
+/** The selectable courses with their names in `language`, for a picker. */
+export function courseChoices(
+  resources: Resources,
+  catalog: string | undefined,
+  language: string,
+): { id: string; name: string }[] {
+  const names = catalog ? COURSES[catalog] : undefined;
+  return courseCodes(resources).map((id) => {
+    const name = names?.[id];
+    return { id, name: (language === 'nl' ? name?.nl : undefined) ?? name?.en ?? id };
+  });
+}
+
+/**
+ * The write that selects a course, or undefined for one the appliance does
+ * not list. Only the one token is sent: the appliance replaces the token
+ * with the same prefix and keeps the rest.
+ */
+export function courseCommand(
+  resources: Resources,
+  code: string,
+): { href: string; body: Record<string, string[]> } | undefined {
+  const wanted = code.toUpperCase();
+  if (!courseCodes(resources).includes(wanted)) return undefined;
+  return { href: HREF_COURSE, body: { [`${SAMSUNG}options`]: [`Course_${wanted}`] } };
+}
+
 export type CycleCommand = 'Run' | 'Pause' | 'Ready';
 
 /** The write that starts, pauses or stops a cycle. */
