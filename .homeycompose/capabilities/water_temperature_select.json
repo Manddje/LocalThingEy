@@ -1,0 +1,20 @@
+{
+  "type": "enum",
+  "title": {
+    "en": "Set temperature",
+    "nl": "Temperatuur instellen"
+  },
+  "getable": true,
+  "setable": true,
+  "uiComponent": "picker",
+  "values": [
+    {
+      "id": "40",
+      "title": {
+        "en": "40",
+        "nl": "40"
+      }
+    }
+  ],
+  "icon": "/assets/capabilities/temperature.svg"
+}

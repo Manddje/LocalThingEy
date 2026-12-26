@@ -503,6 +503,36 @@
       },
       {
         "title": {
+          "en": "Select a program",
+          "nl": "Kies een programma"
+        },
+        "titleFormatted": {
+          "en": "Select the program [[program]]",
+          "nl": "Kies het programma [[program]]"
+        },
+        "hint": {
+          "en": "Selects the program without starting it. The appliance has to be switched on, with remote control (Smart Control) on.",
+          "nl": "Kiest het programma zonder het te starten. Het apparaat moet aan staan, met bediening op afstand (Smart Control) aan."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=washer|dryer|dishwasher"
+          },
+          {
+            "type": "autocomplete",
+            "name": "program",
+            "title": {
+              "en": "Program",
+              "nl": "Programma"
+            }
+          }
+        ],
+        "id": "cycle_set_program"
+      },
+      {
+        "title": {
           "en": "Start or resume the program",
           "nl": "Start of hervat het programma"
         },
@@ -707,6 +737,96 @@
           }
         ],
         "id": "tv_set_picture_mode"
+      },
+      {
+        "title": {
+          "en": "Set the number of rinses",
+          "nl": "Stel het aantal spoelgangen in"
+        },
+        "titleFormatted": {
+          "en": "Set the number of rinses to [[rinses]]",
+          "nl": "Stel het aantal spoelgangen in op [[rinses]]"
+        },
+        "hint": {
+          "en": "Offers what the selected program takes, so select the program first. The appliance has to be switched on, with remote control (Smart Control) on.",
+          "nl": "Biedt wat het gekozen programma toelaat, dus kies eerst het programma. Het apparaat moet aan staan, met bediening op afstand (Smart Control) aan."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=washer"
+          },
+          {
+            "type": "autocomplete",
+            "name": "rinses",
+            "title": {
+              "en": "Rinses",
+              "nl": "Spoelgangen"
+            }
+          }
+        ],
+        "id": "washer_set_rinses"
+      },
+      {
+        "title": {
+          "en": "Set the spin speed",
+          "nl": "Stel het centrifugetoerental in"
+        },
+        "titleFormatted": {
+          "en": "Set the spin speed to [[spin]]",
+          "nl": "Stel het centrifugetoerental in op [[spin]]"
+        },
+        "hint": {
+          "en": "Offers what the selected program takes, so select the program first. The appliance has to be switched on, with remote control (Smart Control) on.",
+          "nl": "Biedt wat het gekozen programma toelaat, dus kies eerst het programma. Het apparaat moet aan staan, met bediening op afstand (Smart Control) aan."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=washer"
+          },
+          {
+            "type": "autocomplete",
+            "name": "spin",
+            "title": {
+              "en": "Spin speed",
+              "nl": "Toerental"
+            }
+          }
+        ],
+        "id": "washer_set_spin"
+      },
+      {
+        "title": {
+          "en": "Set the water temperature",
+          "nl": "Stel de watertemperatuur in"
+        },
+        "titleFormatted": {
+          "en": "Set the water temperature to [[temperature]]",
+          "nl": "Stel de watertemperatuur in op [[temperature]]"
+        },
+        "hint": {
+          "en": "Offers the temperatures the selected program takes, so select the program first. The appliance has to be switched on, with remote control (Smart Control) on.",
+          "nl": "Biedt de temperaturen die het gekozen programma toelaat, dus kies eerst het programma. Het apparaat moet aan staan, met bediening op afstand (Smart Control) aan."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=washer"
+          },
+          {
+            "type": "autocomplete",
+            "name": "temperature",
+            "title": {
+              "en": "Temperature",
+              "nl": "Temperatuur"
+            }
+          }
+        ],
+        "id": "washer_set_temperature"
       }
     ]
   },
@@ -894,6 +1014,7 @@
         "remaining_time",
         "progress",
         "program",
+        "program_select",
         "onoff",
         "child_lock",
         "remote_control",
@@ -1000,6 +1121,7 @@
         "remaining_time",
         "progress",
         "program",
+        "program_select",
         "dry_level",
         "wrinkle_prevent",
         "onoff",
@@ -1503,9 +1625,13 @@
         "remaining_time",
         "progress",
         "program",
+        "program_select",
         "water_temperature",
+        "water_temperature_select",
         "spin_level",
+        "spin_level_select",
         "rinse_cycles",
+        "rinse_cycles_select",
         "onoff",
         "child_lock",
         "remote_control",
@@ -1870,6 +1996,26 @@
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/program.svg"
     },
+    "program_select": {
+      "type": "enum",
+      "title": {
+        "en": "Select program",
+        "nl": "Programma kiezen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "00",
+          "title": {
+            "en": "Program",
+            "nl": "Programma"
+          }
+        }
+      ],
+      "icon": "/assets/capabilities/program.svg"
+    },
     "purifier_mode": {
       "type": "enum",
       "title": {
@@ -1984,6 +2130,26 @@
       "icon": "/assets/capabilities/rinse.svg",
       "insights": false
     },
+    "rinse_cycles_select": {
+      "type": "enum",
+      "title": {
+        "en": "Set rinses",
+        "nl": "Spoelgangen instellen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "2",
+          "title": {
+            "en": "2",
+            "nl": "2"
+          }
+        }
+      ],
+      "icon": "/assets/capabilities/rinse.svg"
+    },
     "sound_mode": {
       "type": "enum",
       "title": {
@@ -2015,6 +2181,26 @@
       "uiComponent": "sensor",
       "icon": "/assets/capabilities/spin.svg"
     },
+    "spin_level_select": {
+      "type": "enum",
+      "title": {
+        "en": "Set spin speed",
+        "nl": "Toerental instellen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "800",
+          "title": {
+            "en": "800",
+            "nl": "800"
+          }
+        }
+      ],
+      "icon": "/assets/capabilities/spin.svg"
+    },
     "water_temperature": {
       "type": "string",
       "title": {
@@ -2024,6 +2210,26 @@
       "getable": true,
       "setable": false,
       "uiComponent": "sensor",
+      "icon": "/assets/capabilities/temperature.svg"
+    },
+    "water_temperature_select": {
+      "type": "enum",
+      "title": {
+        "en": "Set temperature",
+        "nl": "Temperatuur instellen"
+      },
+      "getable": true,
+      "setable": true,
+      "uiComponent": "picker",
+      "values": [
+        {
+          "id": "40",
+          "title": {
+            "en": "40",
+            "nl": "40"
+          }
+        }
+      ],
       "icon": "/assets/capabilities/temperature.svg"
     },
     "wrinkle_prevent": {

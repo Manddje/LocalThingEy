@@ -47,12 +47,17 @@ test('a TP6X washer reads through the washer driver', () => {
     remaining_time: 0,
     progress: 1,
     program: 'Cotton',
+    // The device leaves the picker out on the bridge, which takes no program on its own.
+    program_select: '5B',
     onoff: true,
     child_lock: false,
     remote_control: true,
     water_temperature: '60 °C',
     spin_level: '1400',
     rinse_cycles: 2,
+    water_temperature_select: '60',
+    spin_level_select: '1400',
+    rinse_cycles_select: '2',
   });
 });
 

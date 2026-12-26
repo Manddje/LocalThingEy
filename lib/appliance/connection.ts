@@ -86,14 +86,29 @@ function itemList(value: unknown): Record<string, unknown>[] | undefined {
   return list.every((item) => item && typeof item === 'object' && typeof item[ITEM_ID] === 'string') ? list : undefined;
 }
 
+const OPTIONS = 'x.com.samsung.da.options';
+
+function tokenList(value: unknown): string[] | undefined {
+  return Array.isArray(value) && value.every((token) => typeof token === 'string') ? (value as string[]) : undefined;
+}
+
+const prefix = (token: string) => token.split('_', 1)[0];
+
 /**
  * `base` with the properties of `change` laid over it. A list of items with
  * ids, such as the compartments in `/temperatures/vs/0`, is merged item by
  * item: a write or a push names only the item it changes, and only the
- * properties it changes.
+ * properties it changes. The option tokens of a laundry appliance
+ * (`Course_1C`) are replaced by prefix, as the appliance does itself.
  */
 export function mergeRep(base: Record<string, unknown>, change: Record<string, unknown>): Record<string, unknown> {
   const merged = { ...base, ...change };
+  const had = tokenList(base[OPTIONS]);
+  const sent = tokenList(change[OPTIONS]);
+  if (had && sent) {
+    const replaced = new Set(sent.map(prefix));
+    merged[OPTIONS] = [...had.filter((token) => !replaced.has(prefix(token))), ...sent];
+  }
   for (const [key, value] of Object.entries(change)) {
     const before = itemList(base[key]);
     const after = itemList(value);

@@ -15,7 +15,7 @@ export type { Values };
  * Bumped when a driver's capability list changes, so existing devices drop
  * what their appliance does not report once more, after their next full read.
  */
-const CAPABILITY_SYNC = 1;
+const CAPABILITY_SYNC = 2;
 
 /**
  * Minutes to wait after each search for an appliance that stays unreachable.
@@ -112,6 +112,19 @@ export abstract class ApplianceDevice extends Homey.Device {
     this.connection?.retryNow();
   }
 
+  /** Whether the appliance is on the 8888 bridge, which takes fewer writes. */
+  protected get legacy(): boolean {
+    return this.legacyToken() !== undefined;
+  }
+
+  /** The capability values for what the appliance reports. */
+  protected map(resources: Resources): Values {
+    return this.type.map(resources, this.homey.i18n.getLanguage());
+  }
+
+  /** Called after every read or update, before the values are set. */
+  protected async onRead(_resources: Resources): Promise<void> {}
+
   /** Called after each read of every resource, before the values are set. */
   protected async onFullRead(_resources: Resources): Promise<void> {}
 
@@ -195,6 +208,7 @@ export abstract class ApplianceDevice extends Homey.Device {
       values,
       this.type.buttons,
       prune,
+      this.type.pickers,
     );
     for (const capability of add) {
       await this.addCapability(capability);
@@ -311,12 +325,13 @@ export abstract class ApplianceDevice extends Homey.Device {
   }
 
   private apply(resources: Resources, full: boolean): void {
-    const mapped = this.type.map(resources, this.homey.i18n.getLanguage());
+    const mapped = this.map(resources);
     // Updates are applied in order, each after the capability list is right.
     this.syncing = this.syncing
       .then(async () => {
         await this.syncCapabilities(mapped, full).catch(this.error);
         if (full) await this.onFullRead(resources).catch(this.error);
+        await this.onRead(resources).catch(this.error);
         const previous = this.values;
         const values = { ...previous, ...mapped };
         this.values = values;
