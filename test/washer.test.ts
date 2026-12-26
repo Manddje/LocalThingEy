@@ -6,7 +6,7 @@ import { mergeRep } from '../lib/appliance/connection';
 import { courseChoices, courseCode, courseCodes, courseCommand, cycleActive, stateCommand } from '../lib/devices/cycle';
 import { DISHWASHER } from '../lib/devices/dishwasher';
 import { DRYER } from '../lib/devices/dryer';
-import { WASHER, mapWasher } from '../lib/devices/washer';
+import { WASHER, mapWasher, temperatureChoices, temperatureCommand } from '../lib/devices/washer';
 import { localthings, own, patch } from './fixtures';
 
 // Read from a WW90CGC04AAEEN (DA_WM_TP1_21_COMMON) in the middle of a cycle.
@@ -132,4 +132,35 @@ test('selecting a program writes one token, and only for a listed program', () =
   assert.equal(options.length, before.length);
   assert.equal(options.filter((token) => token.startsWith('Course_')).join(), 'Course_1B');
   assert.equal(mapWasher(after, 'nl').program, 'Katoen');
+});
+
+test('offers the water temperatures the selected program takes', () => {
+  const mine = own('washer-ww90cgc');
+  const withCourse = (code: string) => {
+    const options = (mine['/course/vs/0'] as Record<string, string[]>)['x.com.samsung.da.options'];
+    return patch(mine, '/course/vs/0', {
+      'x.com.samsung.da.options': options.map((token) => (token.startsWith('Course_') ? `Course_${code}` : token)),
+    });
+  };
+  const ids = (resources: typeof mine) => temperatureChoices(resources).map((choice) => choice.id);
+
+  // Eco 40-60 fixes its temperature; cotton takes cold to 90.
+  assert.deepEqual(temperatureChoices(mine, 'nl'), [{ id: '40', name: '40 °C' }]);
+  assert.deepEqual(ids(withCourse('1B')), ['Cold', '20', '30', '40', '60', '90']);
+  assert.deepEqual(temperatureChoices(withCourse('1B'), 'nl')[0], { id: 'Cold', name: 'Koud' });
+  assert.deepEqual(ids(withCourse('06')), ['Cold', '20', '30', '40']);
+  // The selected temperature stays in the list where the program would leave it out.
+  assert.deepEqual(ids(withCourse('8F')), ['Cold', '40']);
+  // A program the table says nothing about, or allows nothing on, gets every temperature.
+  assert.equal(ids(withCourse('87')).length, 7);
+  assert.equal(ids(patch(withCourse('1B'), '/course/vs/0', { 'x.com.samsung.da.supportedOptions': undefined })).length, 7);
+  // A machine without the dial has no choices.
+  assert.deepEqual(temperatureChoices(patch(mine, '/washer/vs/0', { 'x.com.samsung.da.supportedWaterTemperature': undefined })), []);
+
+  assert.deepEqual(temperatureCommand(withCourse('1B'), '60'), {
+    href: '/washer/vs/0',
+    body: { 'x.com.samsung.da.waterTemperature': '60' },
+  });
+  assert.equal(temperatureCommand(mine, '60'), undefined); // Eco 40-60
+  assert.equal(temperatureCommand(withCourse('06'), '90'), undefined);
 });

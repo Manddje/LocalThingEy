@@ -117,37 +117,50 @@ export function cycleActive(values: Values): boolean {
 const HREF_EDIT_COURSE = '/wm/editcourse/vs/0';
 const COURSE_CODE = /^[0-9A-F]{2}$/;
 
+function editCourseList(resources: Resources): string[] {
+  const list = text(resources, HREF_EDIT_COURSE, `${SAMSUNG}editCourseList`);
+  const packed = list?.includes('_') ? list.slice(list.indexOf('_') + 1).toUpperCase() : '';
+  return [...new Set((packed.match(/../g) ?? []).filter((code) => COURSE_CODE.test(code)))];
+}
+
 /**
- * The course codes in `supportedOptions`: a one-digit header, the number
- * of option groups, then one record per course of its code and two bytes
- * per group. The split is kept only when it makes sense: at least two
- * records, each with its own code, the selected course among them. Where
- * the header does not give such a split, the narrowest width that does is
- * taken. As in LocalThings (MIT).
+ * The records in `supportedOptions`, by course code: a one-digit header,
+ * the number of option groups, then one record per course of its code and
+ * two bytes per group. A split is taken only when it makes sense: at least
+ * two records, each with its own code, the selected course among them.
+ * The width the header states is tried first, then the narrowest that
+ * splits; one that covers the appliance's own course list wins over one
+ * that does not. As in LocalThings (MIT).
  */
-function codesFromSupportedOptions(resources: Resources): string[] {
+function courseRecords(resources: Resources): Map<string, string> {
+  const none = new Map<string, string>();
   const raw = field(resources, HREF_COURSE, `${SAMSUNG}supportedOptions`);
   const hex = Array.isArray(raw) ? raw[0] : raw;
-  if (typeof hex !== 'string' || hex.length < 3 || hex.length % 2 === 0) return [];
+  if (typeof hex !== 'string' || hex.length < 3 || hex.length % 2 === 0) return none;
   const body = hex.slice(1).toUpperCase();
-  if (!/^[0-9A-F]+$/.test(body)) return [];
+  if (!/^[0-9A-F]+$/.test(body)) return none;
   const bytes = body.length / 2;
   const current = courseCode(resources);
-  const split = (width: number): string[] | undefined => {
+  const listed = editCourseList(resources);
+  const split = (width: number): Map<string, string> | undefined => {
     if (width < 1 || bytes % width !== 0 || bytes / width < 2) return undefined;
-    const codes: string[] = [];
-    for (let at = 0; at < body.length; at += width * 2) codes.push(body.slice(at, at + 2));
-    if (new Set(codes).size !== codes.length) return undefined;
-    if (current !== undefined && !codes.includes(current)) return undefined;
-    return codes;
+    const records = new Map<string, string>();
+    for (let at = 0; at < body.length; at += width * 2) records.set(body.slice(at, at + 2), body.slice(at, at + width * 2));
+    if (records.size !== bytes / width) return undefined;
+    if (current !== undefined && !records.has(current)) return undefined;
+    return records;
   };
+  const covers = (records: Map<string, string>) => listed.every((code) => records.has(code));
   const stated = split(1 + 2 * parseInt(hex[0], 16));
-  if (stated) return stated;
+  if (stated && covers(stated)) return stated;
+  let fallback: Map<string, string> | undefined;
   for (let width = 1; width <= bytes; width += 1) {
-    const codes = split(width);
-    if (codes) return codes;
+    const records = split(width);
+    if (!records) continue;
+    if (covers(records)) return records;
+    fallback ??= records;
   }
-  return [];
+  return fallback ?? none;
 }
 
 /**
@@ -156,10 +169,28 @@ function codesFromSupportedOptions(resources: Resources): string[] {
  * in `supportedOptions`.
  */
 export function courseCodes(resources: Resources): string[] {
-  const list = text(resources, HREF_EDIT_COURSE, `${SAMSUNG}editCourseList`);
-  const packed = list?.includes('_') ? list.slice(list.indexOf('_') + 1).toUpperCase() : '';
-  const codes = (packed.match(/../g) ?? []).filter((code) => COURSE_CODE.test(code));
-  return codes.length > 0 ? [...new Set(codes)] : codesFromSupportedOptions(resources);
+  const listed = editCourseList(resources);
+  return listed.length > 0 ? listed : [...courseRecords(resources).keys()];
+}
+
+/** Option groups in a course's record: what the course allows for one dial. */
+export const OPTION_WATER_TEMPERATURE = 0x8;
+
+/**
+ * The positions in a dial's supported list that the selected course
+ * allows, or undefined where the appliance says nothing about it: no
+ * readable table, an unknown course, or no group for this dial.
+ */
+export function courseAllows(resources: Resources, kind: number): number[] | undefined {
+  const current = courseCode(resources);
+  const record = current === undefined ? undefined : courseRecords(resources).get(current);
+  if (!record) return undefined;
+  for (let at = 2; at + 4 <= record.length; at += 4) {
+    if (parseInt(record[at], 16) !== kind) continue;
+    const mask = parseInt(record.slice(at + 2, at + 4), 16);
+    return [0, 1, 2, 3, 4, 5, 6, 7].filter((bit) => (mask >> bit) & 1);
+  }
+  return undefined;
 }
 
 /** The selectable courses with their names in `language`, for a picker. */
